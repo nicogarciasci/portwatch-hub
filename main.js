@@ -1406,13 +1406,38 @@ function dexnomGameExe() {
   return isFile(cfg.gameExe) && /\.exe$/i.test(cfg.gameExe) ? cfg.gameExe : '';
 }
 
+// A DexNom reporta 3840x2160 quando VICTORY_DISPLAY_MODE não existe. Em
+// Automática, usa o tamanho físico do monitor principal; no Series S, 1080p.
+function primaryDisplayMode() {
+  try {
+    const display = screen.getPrimaryDisplay();
+    const width = Math.round(display.size.width * display.scaleFactor);
+    const height = Math.round(display.size.height * display.scaleFactor);
+    if (width >= 640 && width <= 7680 && height >= 360 && height <= 4320) {
+      return `${width}x${height}`;
+    }
+  } catch {
+    /* usa o fallback abaixo */
+  }
+  return '1920x1080';
+}
+
+// O build do jogo define o console: Series X usa game_scarlett_*, Series S
+// usa game_lockhart_*. O perfil Series S não é um preset de desempenho; com
+// um build Series X ele pode renderizar em tela preta.
+function launchProfileFor(gameExe) {
+  const name = path.basename(String(gameExe || '')).toLowerCase();
+  if (/scarlett/.test(name)) return 'series-x';
+  return LAUNCH_PROFILES.includes(cfg.launchProfile)
+    ? cfg.launchProfile
+    : DEFAULTS.launchProfile;
+}
+
 // Traduz as opções da aba Jogar para o que cada runtime entende. O perfil vira
 // --console; resolução e VRAM viram variáveis VICTORY_*; o modo seguro desliga
 // os caminhos novos que costumam causar artefatos ou estouro de memória.
-function launchSettings() {
-  const profile = LAUNCH_PROFILES.includes(cfg.launchProfile)
-    ? cfg.launchProfile
-    : DEFAULTS.launchProfile;
+function launchSettings(gameExe = '') {
+  const profile = launchProfileFor(gameExe);
   const resolution = LAUNCH_RESOLUTIONS.includes(cfg.launchResolution)
     ? cfg.launchResolution
     : DEFAULTS.launchResolution;
@@ -1422,10 +1447,9 @@ function launchSettings() {
   const safe = Boolean(cfg.launchSafe);
   const preset = LAUNCH_VRAM_PRESETS[vram];
   const env = {};
-  if (resolution) {
-    env.VICTORY_OUTPUT = resolution;
-    env.VICTORY_DISPLAY_MODE = resolution;
-  }
+  if (resolution) env.VICTORY_OUTPUT = resolution;
+  const displayMode = resolution || (profile === 'series-s' ? '1920x1080' : primaryDisplayMode());
+  if (displayMode) env.VICTORY_DISPLAY_MODE = displayMode;
   if (preset) {
     env.VICTORY_TEXTURE_BUDGET_MB = String(preset.texture);
     env.VICTORY_CARD_BUFFERS_MB = String(preset.buffers);
@@ -2493,7 +2517,7 @@ ipcMain.handle('dexnom:launch', async () => {
   const gameExe = dexnomGameExe();
   if (!gameExe) return { ok: false, error: 'game' };
   const rt = Boolean(cfg.dexnomRayTracing);
-  const options = launchSettings();
+  const options = launchSettings(gameExe);
 
   let child;
   try {

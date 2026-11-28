@@ -48,8 +48,8 @@ The **Play** tab integrates any **VIctory** fork downloaded in the **Downloads**
 
 **Launch options** (the card above the setup area) apply the next time you click **Play**:
 
-- **Profile:** `Series X` (default) or `Series S` (1080p, lighter). Script forks stay on Series X because their `play.ps1` does not accept `--console`; resolution and VRAM still apply.
-- **Resolution:** `Automatic` (sends nothing) or one of the sizes the title knows (`1280x720`, `1664x936`, `1920x1080`, `2560x1440`, `3840x2160`), sent as `VICTORY_OUTPUT` and `VICTORY_DISPLAY_MODE`.
+- **Profile:** `Series X` (default) or `Series S`. The profile must match the game build: a Series X build (`game_scarlett_*`) needs Series X; a Series S build (`game_lockhart_*`) needs Series S. The Series S profile is not a performance preset and can black-screen with a Series X build. Script forks stay on Series X because their `play.ps1` does not accept `--console`; resolution and VRAM still apply.
+- **Resolution:** `Automatic` (the app uses your monitor's physical size) or one of the sizes the title knows (`1280x720`, `1664x936`, `1920x1080`, `2560x1440`, `3840x2160`), sent as `VICTORY_OUTPUT` and `VICTORY_DISPLAY_MODE`. On Series S, Automatic uses 1920×1080.
 - **VRAM limit:** `Automatic` or 4–16 GB. The value becomes `VICTORY_TEXTURE_BUDGET_MB` (5/8 of the total) and `VICTORY_CARD_BUFFERS_MB` (1/8); 8 GB uses 5120/1024, the same preset as the RX 6600 kit.
 - **Experimental ray tracing:** `--rt` for installers/executables or `-RayTracing` for script forks.
 - **Safe mode:** disables the newer paths (`VICTORY_THIN`, `VICTORY_JOIN_PARTS`, `VICTORY_UPLOAD_AHEAD`, `VICTORY_UNDER_WIDE`, `VICTORY_LAND_ECHO`) and uses `-Safe`/`--no-upload-ahead`. Use it if the game crashes or shows artifacts.
@@ -71,7 +71,7 @@ The launcher checks GitHub releases on startup and every 6 hours. When a newer v
 
 ### Common problems
 
-- **Black screen with audio on DexNom:** in **Play → Resolution**, pick your monitor's resolution. On **Automatic**, DexNom reports 3840×2160 to the game and the window is larger than a 1080p screen. Since 2.7.1 the launcher sends `VICTORY_DISPLAY_MODE` along with the resolution; if the game's `settings.xml` is already at 4K, set `<resolutionFullscreen>` to the same resolution.
+- **Black screen with audio on DexNom:** first check the profile. A Series X game build (`game_scarlett_*`) must use the Series X profile; Series S is for the Series S build and can black-screen with a Series X build. Then, in **Play → Resolution**, pick your monitor's resolution. The launcher sends `VICTORY_DISPLAY_MODE`; if the game's `settings.xml` is already at 4K, set `<resolutionFullscreen>` to the same resolution.
 - **"No connection" in the tracker:** check your internet and try **Refresh**; if GitHub is down, the hub uses the last local cache.
 - **Empty fork list:** the GitHub API may be rate-limited. Add a token in **Settings → Tracker** and refresh.
 - **Build fails:** check `data\logs\<fork>-setup.log`, confirm Rust and Build Tools are installed, at least 5 GB free, and that the fork has `Cargo.toml` with the `diag` profile and the `diagnostics` feature.
@@ -183,8 +183,8 @@ Forks de script e de compilação gravam dados e saves em `%LOCALAPPDATA%\victor
 
 O card **Opções de execução**, acima da preparação, define o que será aplicado na próxima vez que você clicar em **Jogar**:
 
-- **Perfil:** `Series X` (padrão) ou `Series S` (1080p, mais leve). Em forks de script o perfil fica fixo em Series X, porque o `play.ps1` da fork não recebe `--console`; resolução e VRAM continuam valendo.
-- **Resolução:** `Automática` (não envia nada) ou um dos tamanhos que o próprio título conhece (`1280x720`, `1664x936`, `1920x1080`, `2560x1440`, `3840x2160`), passado como `VICTORY_OUTPUT`.
+- **Perfil:** `Series X` (padrão) ou `Series S`. O perfil precisa corresponder ao build do jogo: build Series X (`game_scarlett_*`) usa Series X; build Series S (`game_lockhart_*`) usa Series S. O perfil Series S não é um preset de desempenho e pode ficar em tela preta com o build Series X. Em forks de script o perfil fica fixo em Series X, porque o `play.ps1` da fork não recebe `--console`; resolução e VRAM continuam valendo.
+- **Resolução:** `Automática` (o app usa o tamanho físico do monitor) ou um dos tamanhos que o próprio título conhece (`1280x720`, `1664x936`, `1920x1080`, `2560x1440`, `3840x2160`), passado como `VICTORY_OUTPUT` e `VICTORY_DISPLAY_MODE`. No Series S, Automática usa 1920×1080.
 - **Limite de VRAM:** `Automático` ou 4–16 GB. O valor vira `VICTORY_TEXTURE_BUDGET_MB` (5/8 do total) e `VICTORY_CARD_BUFFERS_MB` (1/8); 8 GB usa 5120/1024, o mesmo preset do kit da RX 6600.
 - **Ray tracing experimental:** `--rt` em instalador/executável ou `-RayTracing` em forks de script.
 - **Modo seguro:** desliga os caminhos mais novos (`VICTORY_THIN`, `VICTORY_JOIN_PARTS`, `VICTORY_UPLOAD_AHEAD`, `VICTORY_UNDER_WIDE`, `VICTORY_LAND_ECHO`) e usa `-Safe`/`--no-upload-ahead`. Use se o jogo travar ou mostrar artefatos.
@@ -349,7 +349,7 @@ O ícone da janela e do atalho é `app\assets\icon.ico`. Para trocar, substitua 
 - **A compilação da fork falhou:** abra o log em `data\logs\<fork>-setup.log`. Confira se o Rust e o Build Tools estão instalados, se há pelo menos 5 GB livres e se a fork tem `Cargo.toml` com o perfil `diag` e a feature `diagnostics`.
 - **O botão Jogar está desabilitado:** selecione a fork, confirme o executável do jogo e clique em **Preparar / atualizar** (ou **Compilar / atualizar**). O botão libera quando o runtime fica pronto.
 - **O runtime não inicia o jogo:** confirme que a fork foi preparada, que o `.exe` apontado é o da instalação correta e que a GPU suporta mesh shaders/Shader Model 6.6. Veja o log em `data\logs\<fork>-setup.log`; no DexNom, os diagnósticos ficam em `%LOCALAPPDATA%\DexNom Runtime\logs`.
-- **Tela preta na DexNom com áudio:** escolha em **Jogar → Resolução** a resolução do seu monitor. Em **Automática**, a DexNom reporta 3840×2160 ao jogo e a janela fica maior que a tela num monitor 1080p. A 2.7.1 passa `VICTORY_DISPLAY_MODE` junto com a resolução; se o `settings.xml` do jogo já estiver em 4K, ajuste `<resolutionFullscreen>` para a mesma resolução.
+- **Tela preta na DexNom com áudio:** confira primeiro o perfil. O build Series X do jogo (`game_scarlett_*`) precisa usar o perfil Series X; o Series S é para o build Series S e pode ficar em tela preta com o build Series X. Depois, em **Jogar → Resolução**, escolha a resolução do seu monitor. O launcher passa `VICTORY_DISPLAY_MODE`; se o `settings.xml` do jogo já estiver em 4K, ajuste `<resolutionFullscreen>` para a mesma resolução.
 - **O launcher não abre:** rode `INICIAR.cmd`; ele mostra o que falta (Node.js, npm ou dependências) e tenta instalar. Se o atalho estiver apontando para uma pasta antiga, rode `CRIAR-ATALHO.cmd` de novo.
 
 ---

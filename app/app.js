@@ -51,7 +51,7 @@ const VIEW_META = {
 const state = {
   config: { ...DEFAULTS },
   defaults: { ...DEFAULTS },
-  appVersion: '2.7.1',
+  appVersion: '2.7.2',
   site: SITE_URL,
   trackerRepo: TRACKER_GITHUB,
   tracker: null,
@@ -81,7 +81,7 @@ const state = {
     busy: false,
   },
   update: {
-    current: '2.7.1',
+    current: '2.7.2',
     latest: '',
     available: false,
     checkedAt: null,
@@ -1380,6 +1380,7 @@ function renderPlay() {
   const running = Boolean(status && status.game && status.game.running);
   const source = status && status.source;
   const gameExe = status && status.gameExe;
+  const gameIsSeriesX = /scarlett/i.test(gameExe || '');
   const rust = status && status.rust;
   const msvc = status && status.msvc;
   const runtime = status && status.runtime;
@@ -1579,14 +1580,17 @@ function renderPlay() {
     : 'auto';
   const launchSafe = Boolean(state.config.launchSafe);
   const rtEnabled = Boolean(state.config.dexnomRayTracing);
-  // O play.ps1 das forks não aceita perfil: ele sempre usa Series X.
-  const effectiveProfile = strategy === 'script' ? 'series-x' : launchProfile;
+  // O play.ps1 das forks não aceita perfil: ele sempre usa Series X. O build
+  // Series X do jogo também não deve rodar com o perfil Series S.
+  const effectiveProfile = strategy === 'script' || gameIsSeriesX ? 'series-x' : launchProfile;
 
   const profileSelect = $('#playProfile');
   if (profileSelect) {
     profileSelect.value = effectiveProfile;
     profileSelect.disabled = strategy === 'script';
     profileSelect.title = strategy === 'script' ? t('play.profileScriptNote') : '';
+    const seriesSOption = profileSelect.querySelector('option[value="series-s"]');
+    if (seriesSOption) seriesSOption.disabled = gameIsSeriesX;
   }
   const resolutionSelect = $('#playResolution');
   if (resolutionSelect) resolutionSelect.value = launchResolution;
@@ -1617,7 +1621,7 @@ function renderPlay() {
       strategy === 'script'
         ? t('play.profileScriptNote')
         : isDexnom
-          ? t('play.optionsNoteDexnom')
+          ? t(gameIsSeriesX ? 'play.optionsNoteDexnomSeriesX' : 'play.optionsNoteDexnom')
           : t('play.optionsNote');
   }
   const openRuntime = $('#playOpenRuntime');
@@ -1967,11 +1971,17 @@ function bindPlay() {
     rt.addEventListener('change', () => saveLaunchOption({ dexnomRayTracing: rt.checked }));
   }
 
+  const resolution = $('#playResolution');
   const profile = $('#playProfile');
   if (profile) {
-    profile.addEventListener('change', () => saveLaunchOption({ launchProfile: profile.value }));
+    profile.addEventListener('change', () => {
+      const patch = { launchProfile: profile.value };
+      if (profile.value === 'series-s' && resolution && !resolution.value) {
+        patch.launchResolution = '1920x1080';
+      }
+      saveLaunchOption(patch);
+    });
   }
-  const resolution = $('#playResolution');
   if (resolution) {
     resolution.addEventListener('change', () =>
       saveLaunchOption({ launchResolution: resolution.value })
