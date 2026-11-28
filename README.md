@@ -79,6 +79,8 @@ The ZIP is downloaded from GitHub (codeload or API) and extracted with `Expand-A
 
 The default folder is `Downloads` inside the launcher folder. Use **Choose folder** to change it and **Open folder** to open it in Explorer. Progress shows on each row, with download and extraction phases.
 
+Runtime forks also have an **Update** button: it downloads the latest source over the existing folder and rebuilds it with the selected build type (Release by default). The `target` folder is preserved, so the rebuild is incremental.
+
 ### Updates
 
 The launcher checks GitHub releases on startup and every 6 hours. When a newer version exists, it shows a notice in the footer and a card in **About**, downloads the update package, verifies the SHA-256 and installs it on restart. Your `data` folder, saves, logs and downloads are preserved. You can turn automatic checks off in **Settings → Launcher**.
@@ -176,6 +178,8 @@ A aba **Downloads** reúne três fontes:
 O ZIP é baixado do GitHub (codeload ou API) e extraído com `Expand-Archive` na pasta escolhida. Se o arquivo tiver uma única pasta raiz, o conteúdo é achatado para ficar direto na pasta do projeto.
 
 A pasta padrão é `Downloads` dentro da pasta do launcher. Use **Escolher pasta** para trocar e **Abrir pasta** para abrir no Explorer. O progresso aparece na própria linha, com fases de download e extração.
+
+As forks de runtime também têm um botão **Atualizar**: ele baixa o código mais recente por cima da pasta existente e recompila com o build selecionado (Release por padrão). A pasta `target` é preservada, então a recompilação é incremental.
 
 Projetos grandes podem demorar. Se a API do GitHub limitar as requisições, preencha um **token do GitHub** em **Ajustes → Tracker** — ele é opcional e fica salvo apenas em `data\config.json`.
 

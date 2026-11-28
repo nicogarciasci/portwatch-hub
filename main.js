@@ -114,6 +114,7 @@ const MAIN_I18N = {
     downloadFailed: 'Não foi possível baixar o projeto.',
     extractFailed: 'O download terminou, mas não foi possível extrair o ZIP.',
     invalidRepo: 'Repositório inválido.',
+    updateFailed: 'Não foi possível atualizar a fork.',
   },
   en: {
     chooseDownloads: 'Choose downloads folder',
@@ -128,6 +129,7 @@ const MAIN_I18N = {
     downloadFailed: 'Could not download the project.',
     extractFailed: 'The download finished, but the ZIP could not be extracted.',
     invalidRepo: 'Invalid repository.',
+    updateFailed: 'Could not update the fork.',
   },
   es: {
     chooseDownloads: 'Elegir carpeta de descargas',
@@ -142,6 +144,7 @@ const MAIN_I18N = {
     downloadFailed: 'No se pudo descargar el proyecto.',
     extractFailed: 'La descarga terminó, pero no se pudo extraer el ZIP.',
     invalidRepo: 'Repositorio inválido.',
+    updateFailed: 'No se pudo actualizar la fork.',
   },
 };
 
@@ -548,7 +551,7 @@ function flattenExtracted(dir) {
   }
 }
 
-async function downloadRepo({ repo, branch, name, dir } = {}) {
+async function downloadRepo({ repo, branch, name, dir, register = true, deferDone = false } = {}) {
   if (typeof repo !== 'string' || !REPO_RE.test(repo)) {
     return { ok: false, error: 'invalid', detail: mt('invalidRepo') };
   }
@@ -615,7 +618,7 @@ async function downloadRepo({ repo, branch, name, dir } = {}) {
     await extractZip(zipPath, destination);
     flattenExtracted(destination);
     const source = victorySourceIn(destination);
-    if (source) {
+    if (register && source) {
       const profile = buildForkProfile(source);
       saveConfig({
         runtimeFork: profile.id,
@@ -623,7 +626,7 @@ async function downloadRepo({ repo, branch, name, dir } = {}) {
       });
     }
     fs.rmSync(zipPath, { force: true });
-    sendDownload({ repo, phase: 'done', percent: 100 });
+    if (!deferDone) sendDownload({ repo, phase: 'done', percent: 100 });
     return { ok: true, path: destination, name: label, repo };
   } catch (err) {
     fs.rmSync(zipPath, { force: true });
@@ -633,6 +636,64 @@ async function downloadRepo({ repo, branch, name, dir } = {}) {
       error: 'extract',
       detail: `${mt('extractFailed')} ${String(err.message || err)}`.trim(),
     };
+  }
+}
+
+const updatingRepos = new Set();
+
+// Baixa o ZIP mais recente para uma pasta temporaria e copia por cima da
+// fonte existente. O target/ do build e preservado para recompilar rapido.
+async function updateRepo({ repo, branch, name } = {}) {
+  if (typeof repo !== 'string' || !REPO_RE.test(repo)) {
+    return { ok: false, error: 'invalid', detail: mt('invalidRepo') };
+  }
+  if (dexnomGame) return { ok: false, error: 'running' };
+  if (dexnomSetup || msvcInstall) return { ok: false, error: 'busy' };
+  if (updatingRepos.has(repo)) return { ok: false, error: 'busy' };
+
+  const label = safeName(name || repo.split('/')[1]);
+  const destination = path.join(path.resolve(cfg.downloadsDir || DEFAULT_DOWNLOADS), label);
+  if (!isDir(destination)) return { ok: false, error: 'missing' };
+
+  const tempBase = path.join(TMP_DIR, `update-${label}-${Date.now()}`);
+  ensureDirs();
+  updatingRepos.add(repo);
+  try {
+    const downloaded = await downloadRepo({
+      repo,
+      branch,
+      name: label,
+      dir: tempBase,
+      register: false,
+      deferDone: true,
+    });
+    if (!downloaded || !downloaded.ok) {
+      return downloaded || { ok: false, error: 'download' };
+    }
+    const source = victorySourceIn(downloaded.path);
+    if (!source) throw new Error(mt('extractFailed'));
+    fs.cpSync(source, destination, { recursive: true, force: true });
+    const profile = buildForkProfile(destination);
+    saveConfig({
+      runtimeFork: profile.id,
+      runtimeSources: { ...(cfg.runtimeSources || {}), [profile.id]: destination },
+    });
+    sendDownload({ repo, phase: 'done', percent: 100 });
+    return { ok: true, path: destination, name: label, repo, updated: true };
+  } catch (err) {
+    sendDownload({ repo, phase: 'error', percent: 0 });
+    return {
+      ok: false,
+      error: 'update',
+      detail: `${mt('updateFailed')} ${String(err.message || err)}`.trim(),
+    };
+  } finally {
+    updatingRepos.delete(repo);
+    try {
+      fs.rmSync(tempBase, { recursive: true, force: true });
+    } catch {
+      /* pasta temporaria pode estar em uso */
+    }
   }
 }
 
@@ -2361,6 +2422,7 @@ ipcMain.handle('config:reset', () => {
 });
 
 ipcMain.handle('download:repo', (_event, payload) => downloadRepo(payload || {}));
+ipcMain.handle('download:update', (_event, payload) => updateRepo(payload || {}));
 ipcMain.handle('download:list', () => listDownloads());
 ipcMain.handle('download:open', (_event, name) => openDownloaded(name));
 

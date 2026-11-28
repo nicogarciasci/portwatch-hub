@@ -67,7 +67,7 @@ const VIEW_META = {
 const state = {
   config: { ...DEFAULTS },
   defaults: { ...DEFAULTS },
-  appVersion: '2.7.4',
+  appVersion: '2.7.5',
   site: SITE_URL,
   trackerRepo: TRACKER_GITHUB,
   tracker: null,
@@ -97,7 +97,7 @@ const state = {
     busy: false,
   },
   update: {
-    current: '2.7.4',
+    current: '2.7.5',
     latest: '',
     available: false,
     checkedAt: null,
@@ -1034,7 +1034,11 @@ function downloadRow(item) {
     const play = fork
       ? `<button class="mini-btn dl-action is-play" type="button" data-play-fork="${esc(fork.id)}"><svg class="ic"><use href="#i-gamepad"></use></svg>${esc(t('play.play'))}</button>`
       : '';
-    action = `<div class="dl-row-actions">${play}<button class="mini-btn dl-action is-done" type="button" data-open-folder="${esc(item.folder)}">${esc(t('dl.openFolder'))}</button></div>`;
+    const update =
+      item.kind === 'runtime'
+        ? `<button class="mini-btn dl-action" type="button" data-update-runtime="${esc(item.repo)}"><svg class="ic"><use href="#i-refresh"></use></svg>${esc(t('dl.update'))}</button>`
+        : '';
+    action = `<div class="dl-row-actions">${update}${play}<button class="mini-btn dl-action is-done" type="button" data-open-folder="${esc(item.folder)}">${esc(t('dl.openFolder'))}</button></div>`;
   } else {
     action = `<button class="mini-btn dl-action" type="button" data-dl-repo="${esc(item.repo)}" data-dl-branch="${esc(item.branch)}" data-dl-name="${esc(item.folder)}" data-dl-label="${esc(item.label)}">${esc(t('dl.download'))}</button>`;
   }
@@ -1162,6 +1166,12 @@ function syncDownloadButton(repo) {
     btn.textContent = label;
   });
 
+  $$('[data-update-runtime]').forEach((btn) => {
+    if (btn.dataset.updateRuntime !== repo) return;
+    btn.disabled = true;
+    btn.textContent = label;
+  });
+
   $$('.dl-row').forEach((row) => {
     if (row.dataset.repo !== repo) return;
     const bar = row.querySelector('.dl-progress');
@@ -1240,6 +1250,61 @@ async function startDownload(item) {
   }
 }
 
+async function updateRuntimeFork(item) {
+  if (!item || !item.repo) return;
+  if (!IS_DESKTOP) {
+    toast(t('toast.downloadDesktop'), 'warn');
+    return;
+  }
+  if (state.dexnom.settingUp) {
+    toast(t('toast.updateForkBusy'), 'warn', 5000);
+    return;
+  }
+  const game = state.dexnom.status && state.dexnom.status.game;
+  if (game && game.running) {
+    toast(t('toast.updateForkRunning'), 'warn', 5000);
+    return;
+  }
+  if (state.downloading.has(item.repo)) return;
+
+  state.downloading.set(item.repo, { repo: item.repo, phase: 'download', percent: 0 });
+  syncDownloadButton(item.repo);
+  toast(t('toast.updateForkStarted', { name: item.label }), 'ok', 2600);
+
+  try {
+    const result = await window.portwatch.updateRepo({
+      repo: item.repo,
+      branch: item.branch,
+      name: item.folder,
+    });
+    if (!result || !result.ok) {
+      const code = result && result.error;
+      if (code === 'running') toast(t('toast.updateForkRunning'), 'warn', 5000);
+      else if (code === 'busy') toast(t('toast.updateForkBusy'), 'warn', 5000);
+      else if (code === 'missing') toast(t('toast.folderMissing'), 'warn', 5000);
+      else throw new Error((result && result.detail) || t('dl.toastError', { name: item.label }));
+      return;
+    }
+    await loadDownloads();
+    await loadDexnomStatus();
+    renderDownloads();
+    openView('play');
+    toast(t('toast.updateForkDone', { name: item.label }), 'ok', 4200);
+    await prepareDexnom();
+  } catch (err) {
+    toast(t('toast.updateForkError', { name: item.label }), 'bad');
+    showDialog({
+      title: t('dlg.updateTitle'),
+      message: t('dlg.updateMsg'),
+      detail: String(err && err.message ? err.message : err),
+    });
+  } finally {
+    state.downloading.delete(item.repo);
+    renderDownloads();
+    renderRace();
+  }
+}
+
 function findDownloadItem(repo) {
   return allDownloadItems().find((item) => item.repo === repo) || null;
 }
@@ -1293,6 +1358,21 @@ function onListClick(event) {
   if (playBtn) {
     selectRuntimeFork(playBtn.dataset.playFork);
     openView('play');
+    return;
+  }
+
+  const updateBtn = event.target.closest('[data-update-runtime]');
+  if (updateBtn) {
+    const item = findDownloadItem(updateBtn.dataset.updateRuntime);
+    if (!item) return;
+    showDialog({
+      title: t('dl.updateTitle', { name: item.label }),
+      message: t('dl.updateMsg'),
+      detail: t('dl.updateDetail'),
+      confirmLabel: t('dl.updateConfirm'),
+      cancelLabel: t('dlg.cancel'),
+      onConfirm: () => updateRuntimeFork(item),
+    });
     return;
   }
 
@@ -3221,6 +3301,8 @@ function bindDownloads() {
 
   const projects = $('#dlProjects');
   if (projects) projects.addEventListener('click', onListClick);
+  const runtimeForks = $('#dlRuntimeForks');
+  if (runtimeForks) runtimeForks.addEventListener('click', onListClick);
   const forks = $('#dlForks');
   if (forks) forks.addEventListener('click', onListClick);
 
