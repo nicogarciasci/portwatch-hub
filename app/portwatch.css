@@ -144,8 +144,56 @@ body[data-theme='losSantos'] .ls-scene {
   transform: translate3d(calc(var(--mx) * 6px), calc(var(--my) * 2px), 0);
 }
 
+.ls-city-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Cidade infinita: varias copias de uma tile de 1600px, atras do detalhe. */
+.ls-city-infinite {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 19%;
+  width: 100%;
+  height: 47%;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translate3d(calc(var(--mx) * 6px), calc(var(--my) * 2px), 0);
+}
+
+.ls-city-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  will-change: transform;
+}
+
+.ls-city-tile {
+  display: block;
+  flex: none;
+  width: 1600px;
+  height: 100%;
+}
+
 .ls-far rect {
   fill: #17333f;
+}
+
+.ls-mid rect {
+  fill: #12303b;
+}
+
+.ls-win-block {
+  fill: url(#lsWindowsInfinite);
+  opacity: 0.34;
+}
+
+.ls-rim {
+  fill: rgba(255, 196, 120, 0.25);
 }
 
 .ls-near rect {
@@ -271,7 +319,7 @@ body[data-theme='losSantos'] .ls-scene {
   top: -2px;
   width: min(34vh, 320px);
   height: 100%;
-  transform: translateX(-50%) translate3d(calc(var(--mx) * 5px), calc(var(--my) * 2px), 0);
+  transform: translateX(-50%);
   background: linear-gradient(180deg, rgba(255, 240, 200, 0.78), rgba(255, 190, 130, 0.22) 42%, transparent 86%);
   filter: blur(9px);
   mix-blend-mode: screen;
@@ -281,7 +329,6 @@ body[data-theme='losSantos'] .ls-scene {
 .ls-glitter {
   position: absolute;
   inset: 0;
-  translate: calc(var(--mx) * 3px) calc(var(--my) * 1px);
   background: repeating-linear-gradient(
     180deg,
     transparent 0 7px,
@@ -292,19 +339,16 @@ body[data-theme='losSantos'] .ls-scene {
   mask-image: linear-gradient(180deg, #000 0%, transparent 72%);
   opacity: 0.55;
   mix-blend-mode: screen;
-  animation: shimmerMove 11s ease-in-out infinite alternate;
 }
 
 .ls-ripples {
   position: absolute;
   inset: 0;
-  transform: translate3d(calc(var(--mx) * 4px), calc(var(--my) * 2px), 0) scale(1.03);
   background:
     repeating-linear-gradient(180deg, transparent 0 11px, rgba(255, 226, 200, 0.06) 11px 12px),
     repeating-linear-gradient(180deg, transparent 0 37px, rgba(180, 220, 220, 0.05) 37px 39px);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 86%);
   mask-image: linear-gradient(180deg, #000 0%, transparent 86%);
-  animation: rippleFlow 34s linear infinite;
 }
 
 .ls-haze {
@@ -1815,6 +1859,88 @@ body[data-view='downloads'] .sheet {
   width: 14px;
   height: 14px;
   accent-color: #ff6b9d;
+}
+
+.play-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.play-options-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.play-options-head .label {
+  align-self: flex-start;
+  flex: none;
+  font-size: 8px;
+}
+
+.play-options-summary {
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(255, 177, 194, 0.72);
+  text-align: right;
+}
+
+.play-option-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.play-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.play-field > span {
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 247, 250, 0.4);
+}
+
+.play-field .play-select {
+  height: 32px;
+  margin: 0;
+  font-size: 10px;
+}
+
+.play-toggles {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-top: 2px;
+}
+
+.play-toggles .play-rt {
+  margin-top: 0;
+  font-size: 10px;
+}
+
+.play-option-note {
+  margin: 0;
+  font-size: 8.5px;
+  line-height: 1.45;
+  color: rgba(255, 247, 250, 0.38);
+}
+
+@media (max-width: 520px) {
+  .play-option-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .play-launch-card {

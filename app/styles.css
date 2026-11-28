@@ -239,14 +239,6 @@ button {
   will-change: transform;
 }
 
-.skyline-far .skyline-track {
-  animation: skylineDrift 190s linear infinite;
-}
-
-.skyline-near .skyline-track {
-  animation: skylineDrift 95s linear infinite;
-}
-
 .skyline-tile {
   display: block;
   flex: none;
@@ -386,7 +378,6 @@ button {
 .ocean-skyline-far {
   height: 10.5vh;
   opacity: 0.3;
-  transform: translate3d(calc(var(--mx) * 2px), calc(var(--my) * 1px), 0);
   filter: blur(2px) saturate(0.72);
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 82%);
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 82%);
@@ -395,7 +386,6 @@ button {
 .ocean-skyline-near {
   height: 14.5vh;
   opacity: 0.44;
-  transform: translate3d(calc(var(--mx) * 4px), calc(var(--my) * 2px), 0);
   filter: blur(1.1px) saturate(0.78);
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 88%);
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 88%);
@@ -409,14 +399,6 @@ button {
 
 .ocean-skyline .skyline-track {
   height: 100%;
-}
-
-.ocean-skyline-far .skyline-track {
-  animation: skylineDrift 190s linear infinite;
-}
-
-.ocean-skyline-near .skyline-track {
-  animation: skylineDrift 95s linear infinite;
 }
 
 .ocean-skyline .bld {
@@ -442,7 +424,7 @@ button {
   top: -2px;
   width: min(40vh, 400px);
   height: 64vh;
-  transform: translateX(-50%) translate3d(calc(var(--mx) * 5px), calc(var(--my) * 2px), 0);
+  transform: translateX(-50%);
   background:
     radial-gradient(38% 48% at 50% 0%, rgba(255, 246, 214, 0.82) 0%, rgba(255, 170, 130, 0.34) 42%, transparent 72%),
     linear-gradient(180deg, rgba(255, 220, 176, 0.38) 0%, rgba(255, 120, 138, 0.16) 34%, transparent 70%);
@@ -450,7 +432,6 @@ button {
   opacity: 0.9;
   pointer-events: none;
   mix-blend-mode: screen;
-  animation: sunLane 10s ease-in-out infinite alternate;
 }
 
 .reflection {
@@ -459,7 +440,7 @@ button {
   top: -8px;
   width: min(34vh, 340px);
   height: 56vh;
-  transform: translateX(-50%) translate3d(calc(var(--mx) * 4px), calc(var(--my) * 1.5px), 0);
+  transform: translateX(-50%);
   background:
     linear-gradient(180deg, rgba(255, 243, 214, 0.92) 0%, rgba(255, 190, 150, 0.58) 14%, rgba(255, 118, 140, 0.28) 36%, rgba(255, 90, 140, 0.08) 64%, transparent 88%),
     repeating-linear-gradient(180deg, transparent 0 7px, rgba(255, 246, 222, 0.5) 7px 8px, transparent 8px 15px);
@@ -467,7 +448,6 @@ button {
   -webkit-mask-image: radial-gradient(55% 96% at 50% 0%, #000 0%, rgba(0, 0, 0, 0.65) 52%, transparent 82%);
   mask-image: radial-gradient(55% 96% at 50% 0%, #000 0%, rgba(0, 0, 0, 0.65) 52%, transparent 82%);
   opacity: 0.9;
-  animation: reflectionPulse 9s ease-in-out infinite alternate;
 }
 
 .shimmer {
@@ -477,14 +457,12 @@ button {
   width: min(32vh, 320px);
   height: 44vh;
   transform: translateX(-50%);
-  translate: calc(var(--mx) * 4px) calc(var(--my) * 2px);
   background: repeating-linear-gradient(180deg, transparent 0 9px, rgba(255, 231, 203, 0.55) 9px 10px);
   filter: blur(1.8px);
   -webkit-mask-image: radial-gradient(55% 85% at 50% 0%, #000 0%, transparent 72%);
   mask-image: radial-gradient(55% 85% at 50% 0%, #000 0%, transparent 72%);
   opacity: 0.42;
   mix-blend-mode: screen;
-  animation: shimmerMove 9s ease-in-out infinite alternate;
 }
 
 .ocean-ripples {
@@ -492,7 +470,6 @@ button {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  transform: translate3d(calc(var(--mx) * 5px), calc(var(--my) * 2px), 0) scale(1.03);
   background:
     repeating-linear-gradient(180deg, transparent 0 9px, rgba(255, 226, 200, 0.07) 9px 10px, transparent 10px 19px),
     repeating-linear-gradient(180deg, transparent 0 31px, rgba(255, 148, 170, 0.045) 31px 33px, transparent 33px 47px);
@@ -500,7 +477,6 @@ button {
   mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.6) 46%, transparent 92%);
   opacity: 0.85;
   mix-blend-mode: screen;
-  animation: rippleFlow 30s linear infinite;
 }
 
 .palm-art {
@@ -3642,11 +3618,6 @@ body.ready .scene {
   to { transform: translateX(3vw); }
 }
 
-@keyframes skylineDrift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-1600px, 0, 0); }
-}
-
 @keyframes swayArtL {
   from { transform: rotate(-0.35deg); }
   to { transform: rotate(0.5deg); }
@@ -3655,26 +3626,6 @@ body.ready .scene {
 @keyframes swayArtR {
   from { transform: scaleX(-1) rotate(-0.4deg); }
   to { transform: scaleX(-1) rotate(0.4deg); }
-}
-
-@keyframes shimmerMove {
-  from { transform: translateX(-50%) translateY(0); opacity: 0.2; }
-  to { transform: translateX(-50%) translateY(16px); opacity: 0.36; }
-}
-
-@keyframes sunLane {
-  from { opacity: 0.68; }
-  to { opacity: 0.98; }
-}
-
-@keyframes reflectionPulse {
-  from { opacity: 0.72; filter: blur(8px) brightness(0.94); }
-  to { opacity: 0.98; filter: blur(5px) brightness(1.12); }
-}
-
-@keyframes rippleFlow {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: 0 140px, 0 210px; }
 }
 
 @keyframes forkGlow {

@@ -50,6 +50,22 @@ const DEXNOM_SETUP_LOG = path.join(LOGS_DIR, 'dexnom-setup.log');
 const MSVC_INSTALL_LOG = path.join(LOGS_DIR, 'msvc-install.log');
 const VS_BUILDTOOLS_URL = 'https://aka.ms/vs/17/release/vs_BuildTools.exe';
 
+// Opções de execução do GTA VI (aba Jogar). A resolução usa VICTORY_OUTPUT,
+// um dos tamanhos que o próprio título conhece; o limite de VRAM vira
+// VICTORY_TEXTURE_BUDGET_MB + VICTORY_CARD_BUFFERS_MB (5/8 e 1/8 do total,
+// como no preset de 8 GB do kit: 5120/1024).
+const LAUNCH_PROFILES = ['series-x', 'series-s'];
+const LAUNCH_RESOLUTIONS = ['', '1280x720', '1664x936', '1920x1080', '2560x1440', '3840x2160'];
+const LAUNCH_VRAM = ['auto', '4', '6', '8', '10', '12', '16'];
+const LAUNCH_VRAM_PRESETS = {
+  4: { texture: 2560, buffers: 512 },
+  6: { texture: 3840, buffers: 768 },
+  8: { texture: 5120, buffers: 1024 },
+  10: { texture: 6400, buffers: 1280 },
+  12: { texture: 7680, buffers: 1536 },
+  16: { texture: 10240, buffers: 2048 },
+};
+
 const DEFAULTS = {
   language: null,
   theme: 'vice',
@@ -71,6 +87,10 @@ const DEFAULTS = {
   dexnomInstallDir: '',
   msvcDir: '',
   dexnomRayTracing: false,
+  launchProfile: 'series-x',
+  launchResolution: '',
+  launchVram: 'auto',
+  launchSafe: false,
   autoUpdateCheck: true,
   autoUpdateDownload: false,
 };
@@ -184,6 +204,13 @@ function sanitizeConfig(patch) {
     next[key] = clean;
   }
   if (next.dexnomRayTracing != null) next.dexnomRayTracing = Boolean(next.dexnomRayTracing);
+  if (!LAUNCH_PROFILES.includes(next.launchProfile)) next.launchProfile = DEFAULTS.launchProfile;
+  if (!LAUNCH_RESOLUTIONS.includes(next.launchResolution)) {
+    next.launchResolution = DEFAULTS.launchResolution;
+  }
+  const launchVram = String(next.launchVram == null ? '' : next.launchVram);
+  next.launchVram = LAUNCH_VRAM.includes(launchVram) ? launchVram : DEFAULTS.launchVram;
+  if (next.launchSafe != null) next.launchSafe = Boolean(next.launchSafe);
   if (next.autoUpdateCheck != null) next.autoUpdateCheck = Boolean(next.autoUpdateCheck);
   if (next.autoUpdateDownload != null) next.autoUpdateDownload = Boolean(next.autoUpdateDownload);
   if (next.githubToken != null) next.githubToken = String(next.githubToken).slice(0, 300);
@@ -1377,6 +1404,42 @@ function dexnomGameExe() {
   return isFile(cfg.gameExe) && /\.exe$/i.test(cfg.gameExe) ? cfg.gameExe : '';
 }
 
+// Traduz as opções da aba Jogar para o que cada runtime entende. O perfil vira
+// --console; resolução e VRAM viram variáveis VICTORY_*; o modo seguro desliga
+// os caminhos novos que costumam causar artefatos ou estouro de memória.
+function launchSettings() {
+  const profile = LAUNCH_PROFILES.includes(cfg.launchProfile)
+    ? cfg.launchProfile
+    : DEFAULTS.launchProfile;
+  const resolution = LAUNCH_RESOLUTIONS.includes(cfg.launchResolution)
+    ? cfg.launchResolution
+    : DEFAULTS.launchResolution;
+  const vram = LAUNCH_VRAM.includes(String(cfg.launchVram))
+    ? String(cfg.launchVram)
+    : DEFAULTS.launchVram;
+  const safe = Boolean(cfg.launchSafe);
+  const preset = LAUNCH_VRAM_PRESETS[vram];
+  const env = {};
+  if (resolution) env.VICTORY_OUTPUT = resolution;
+  if (preset) {
+    env.VICTORY_TEXTURE_BUDGET_MB = String(preset.texture);
+    env.VICTORY_CARD_BUFFERS_MB = String(preset.buffers);
+  }
+  if (safe) {
+    env.VICTORY_THIN = '0';
+    env.VICTORY_JOIN_PARTS = '0';
+    env.VICTORY_UPLOAD_AHEAD = '0';
+    env.VICTORY_UNDER_WIDE = '0';
+    env.VICTORY_LAND_ECHO = '0';
+  }
+  return { profile, resolution, vram, safe, env };
+}
+
+// Escapa um valor para uma string literal de PowerShell entre aspas simples.
+function psQuote(value) {
+  return String(value).replace(/'/g, "''");
+}
+
 function dexnomInstallTarget() {
   const profile = runtimeProfiles().find((item) => isDexnomSource(item.sourceDir, item.setupScript));
   if (profile) return profile.installDir;
@@ -2425,6 +2488,7 @@ ipcMain.handle('dexnom:launch', async () => {
   const gameExe = dexnomGameExe();
   if (!gameExe) return { ok: false, error: 'game' };
   const rt = Boolean(cfg.dexnomRayTracing);
+  const options = launchSettings();
 
   let child;
   try {
@@ -2438,12 +2502,15 @@ ipcMain.handle('dexnom:launch', async () => {
           /* o runtime ainda pode usar o caminho gravado pelo setup */
         }
       }
-      const env = { ...process.env };
+      const env = { ...process.env, ...options.env };
       let args;
       if (isPlay) {
-        args = rt ? ['--rt', gameExe] : [gameExe];
+        args = ['--console', options.profile];
+        if (rt) args.push('--rt');
+        if (options.safe) args.push('--no-upload-ahead');
+        args.push(gameExe);
       } else {
-        args = ['run', gameExe, '--execute', '--console', 'series-x', '--unimplemented', 'trap'];
+        args = ['run', gameExe, '--execute', '--console', options.profile, '--unimplemented', 'trap'];
         env.VICTORY_DATA_DIR = path.join(runtime.dir, 'state');
         env.VICTORY_CACHE_DIR = path.join(runtime.dir, 'cache');
         env.VICTORY_GAME_DIR = path.dirname(gameExe);
@@ -2457,54 +2524,76 @@ ipcMain.handle('dexnom:launch', async () => {
       child = spawn(runtime.exe, args, {
         cwd: runtime.dir,
         windowsHide: false,
+        stdio: 'ignore',
         env,
       });
     } else if (profile.strategy === 'script') {
-      const args = [
-        '-NoLogo',
-        '-NoProfile',
-        '-STA',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-File',
-        runtime.playScript || profile.playScript,
-        '-Exe',
-        gameExe,
-      ];
-      if (runtime.buildProfile === 'release') args.push('-Build', 'release');
-      if (rt) args.push('-RayTracing');
-      child = spawn('powershell.exe', args, {
-        cwd: profile.sourceDir,
-        windowsHide: true,
-        env: {
-          ...process.env,
-          VICTORY_DATA_DIR: runtime.dataDir || profile.dataDir,
-          VICTORY_CACHE_DIR: runtime.cacheDir || profile.cacheDir,
-          VICTORY_GAME_DIR: path.dirname(gameExe),
-        },
-      });
+      // O play.ps1 das forks limpa VICTORY_* herdadas, então resolução e VRAM
+      // precisam ir por -More. Como -More é hashtable e -File não converte
+      // string, o comando é montado e executado via -Command.
+      const script = runtime.playScript || profile.playScript;
+      const parts = [`& '${psQuote(script)}'`, `-Exe '${psQuote(gameExe)}'`];
+      if (runtime.buildProfile === 'release') parts.push("-Build 'release'");
+      if (rt) parts.push('-RayTracing');
+      if (options.safe) parts.push('-Safe');
+      const more = Object.entries(options.env);
+      if (more.length) {
+        const pairs = more
+          .map(([key, value]) => `'${psQuote(key)}' = '${psQuote(value)}'`)
+          .join('; ');
+        parts.push(`-More @{ ${pairs} }`);
+      }
+      child = spawn(
+        'powershell.exe',
+        [
+          '-NoLogo',
+          '-NoProfile',
+          '-STA',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-Command',
+          parts.join(' '),
+        ],
+        {
+          cwd: profile.sourceDir,
+          windowsHide: true,
+          stdio: 'ignore',
+          env: {
+            ...process.env,
+            VICTORY_DATA_DIR: runtime.dataDir || profile.dataDir,
+            VICTORY_CACHE_DIR: runtime.cacheDir || profile.cacheDir,
+            VICTORY_GAME_DIR: path.dirname(gameExe),
+          },
+        }
+      );
     } else {
       const env = {
         ...process.env,
+        ...options.env,
         VICTORY_DATA_DIR: runtime.dataDir || profile.dataDir,
         VICTORY_CACHE_DIR: runtime.cacheDir || profile.cacheDir,
         VICTORY_GAME_DIR: path.dirname(gameExe),
       };
-      if (rt) {
-        env.VICTORY_BVH_BUILDER = '1';
-        env.VICTORY_BVH_QUARANTINE = '0';
-        env.VICTORY_ACTIVATE_RAYS = '1';
-        env.VICTORY_RT_RESOLVE = '1';
-      }
       const isPlay = /victory-play\.exe$/i.test(runtime.exe);
-      const args = isPlay
-        ? rt
-          ? ['--rt', gameExe]
-          : [gameExe]
-        : ['run', gameExe, '--execute', '--console', 'series-x', '--unimplemented', 'trap'];
+      let args;
+      if (isPlay) {
+        args = ['--console', options.profile];
+        if (rt) args.push('--rt');
+        if (options.safe) args.push('--no-upload-ahead');
+        args.push(gameExe);
+      } else {
+        args = ['run', gameExe, '--execute', '--console', options.profile, '--unimplemented', 'trap'];
+        if (rt) {
+          env.VICTORY_BVH_BUILDER = '1';
+          env.VICTORY_BVH_QUARANTINE = '0';
+          env.VICTORY_ACTIVATE_RAYS = '1';
+          env.VICTORY_RT_RESOLVE = '1';
+        }
+      }
       child = spawn(runtime.exe, args, {
         cwd: runtime.dir,
         windowsHide: false,
+        stdio: 'ignore',
         env,
       });
     }

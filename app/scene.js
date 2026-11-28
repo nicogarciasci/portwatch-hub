@@ -117,6 +117,117 @@ function buildSkylines() {
   }
 }
 
+const LS_CITY_TILE_WIDTH = 1600;
+const LS_CITY_TILE_HEIGHT = 420;
+
+function lsCityLayer(options) {
+  let x = 0;
+  let shapes = '';
+  let windows = '';
+  let roofs = '';
+  let rims = '';
+
+  while (x < LS_CITY_TILE_WIDTH - 2) {
+    let width = options.minWidth + Math.random() * options.widthSpan;
+    const gap = options.minGap + Math.random() * options.gapSpan;
+    if (x + width + gap >= LS_CITY_TILE_WIDTH) width = LS_CITY_TILE_WIDTH - x;
+    if (width < 4) break;
+
+    let height = options.minHeight + Math.random() * options.heightSpan;
+    if (Math.random() < options.tallChance) height *= 1.35;
+    height = Math.min(height, options.maxHeight);
+    const y = LS_CITY_TILE_HEIGHT - height;
+
+    shapes += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${width.toFixed(1)}" height="${height.toFixed(1)}" />`;
+
+    if (options.windows && height > 70 && width > 16) {
+      windows += `<rect class="ls-win-block" x="${(x + 3).toFixed(1)}" y="${(y + 5).toFixed(1)}" width="${(width - 6).toFixed(1)}" height="${(height - 9).toFixed(1)}" />`;
+    }
+
+    if (options.rims && width > 24 && Math.random() < 0.42) {
+      rims += `<rect class="ls-rim" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="2" height="${height.toFixed(1)}" />`;
+    }
+
+    if (options.roofs && height > 100 && Math.random() < 0.42) {
+      const roofWidth = Math.min(width * 0.68, 10 + Math.random() * 24);
+      const roofX = x + (width - roofWidth) / 2;
+      roofs += `<rect x="${roofX.toFixed(1)}" y="${(y - 4).toFixed(1)}" width="${roofWidth.toFixed(1)}" height="4" />`;
+
+      if (Math.random() < 0.42) {
+        const antennaX = x + width / 2;
+        const tip = y - 10 - Math.random() * 24;
+        roofs += `<path class="ls-antenna" d="M${antennaX.toFixed(1)} ${y.toFixed(1)}V${tip.toFixed(1)}" />`;
+        if (Math.random() < 0.55) {
+          roofs += `<circle class="ls-beacon" cx="${antennaX.toFixed(1)}" cy="${tip.toFixed(1)}" r="2.2" />`;
+        }
+      }
+    }
+
+    x += width + gap;
+  }
+
+  return { shapes, windows, roofs, rims };
+}
+
+function lsCityTile() {
+  const far = lsCityLayer({
+    minWidth: 24,
+    widthSpan: 48,
+    minHeight: 40,
+    heightSpan: 90,
+    tallChance: 0.1,
+    maxHeight: 160,
+    minGap: 3,
+    gapSpan: 10,
+    windows: false,
+    rims: false,
+    roofs: false,
+  });
+  const mid = lsCityLayer({
+    minWidth: 30,
+    widthSpan: 62,
+    minHeight: 70,
+    heightSpan: 120,
+    tallChance: 0.16,
+    maxHeight: 240,
+    minGap: 6,
+    gapSpan: 16,
+    windows: true,
+    rims: true,
+    roofs: true,
+  });
+  const near = lsCityLayer({
+    minWidth: 26,
+    widthSpan: 58,
+    minHeight: 90,
+    heightSpan: 150,
+    tallChance: 0.2,
+    maxHeight: 300,
+    minGap: 8,
+    gapSpan: 20,
+    windows: true,
+    rims: true,
+    roofs: true,
+  });
+
+  return `<svg class="ls-city-tile" viewBox="0 0 1600 420" preserveAspectRatio="none" aria-hidden="true">
+    <g class="ls-far">${far.shapes}</g>
+    <g class="ls-mid">${mid.shapes}</g>
+    <g class="ls-near">${near.shapes}</g>
+    <g class="ls-roofs">${far.roofs}${mid.roofs}${near.roofs}</g>
+    <g>${mid.windows}${near.windows}</g>
+    <g class="ls-rims">${mid.rims}${near.rims}</g>
+  </svg>`;
+}
+
+function buildLosSantosCity() {
+  const track = $('#lsCityTrack');
+  if (!track) return;
+  const tiles = [];
+  for (let index = 0; index < 6; index += 1) tiles.push(lsCityTile());
+  track.innerHTML = tiles.join('');
+}
+
 function bindParallax() {
   const scene = $('#scene');
   if (!scene) return;

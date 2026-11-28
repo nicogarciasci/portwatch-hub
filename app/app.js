@@ -30,6 +30,10 @@ const DEFAULTS = {
   dexnomRuntime: '',
   dexnomInstallDir: '',
   dexnomRayTracing: false,
+  launchProfile: 'series-x',
+  launchResolution: '',
+  launchVram: 'auto',
+  launchSafe: false,
   autoUpdateCheck: true,
   autoUpdateDownload: false,
 };
@@ -47,7 +51,7 @@ const VIEW_META = {
 const state = {
   config: { ...DEFAULTS },
   defaults: { ...DEFAULTS },
-  appVersion: '2.6.0',
+  appVersion: '2.7.0',
   site: SITE_URL,
   trackerRepo: TRACKER_GITHUB,
   tracker: null,
@@ -77,7 +81,7 @@ const state = {
     busy: false,
   },
   update: {
-    current: '2.6.0',
+    current: '2.7.0',
     latest: '',
     available: false,
     checkedAt: null,
@@ -1560,10 +1564,57 @@ function renderPlay() {
           : t('play.gameNote');
   }
 
+  const launchProfile = ['series-x', 'series-s'].includes(state.config.launchProfile)
+    ? state.config.launchProfile
+    : 'series-x';
+  const launchResolution = ['', '1280x720', '1664x936', '1920x1080', '2560x1440', '3840x2160'].includes(
+    state.config.launchResolution
+  )
+    ? state.config.launchResolution
+    : '';
+  const launchVram = ['auto', '4', '6', '8', '10', '12', '16'].includes(
+    String(state.config.launchVram)
+  )
+    ? String(state.config.launchVram)
+    : 'auto';
+  const launchSafe = Boolean(state.config.launchSafe);
+  const rtEnabled = Boolean(state.config.dexnomRayTracing);
+  // O play.ps1 das forks não aceita perfil: ele sempre usa Series X.
+  const effectiveProfile = strategy === 'script' ? 'series-x' : launchProfile;
+
+  const profileSelect = $('#playProfile');
+  if (profileSelect) {
+    profileSelect.value = effectiveProfile;
+    profileSelect.disabled = strategy === 'script';
+    profileSelect.title = strategy === 'script' ? t('play.profileScriptNote') : '';
+  }
+  const resolutionSelect = $('#playResolution');
+  if (resolutionSelect) resolutionSelect.value = launchResolution;
+  const vramSelect = $('#playVram');
+  if (vramSelect) vramSelect.value = launchVram;
   const rt = $('#playRt');
-  if (rt) rt.checked = Boolean(state.config.dexnomRayTracing);
+  if (rt) rt.checked = rtEnabled;
   const rtLabel = $('#playRtLabel');
   if (rtLabel) rtLabel.textContent = strategy === 'script' ? t('play.rtScript') : t('play.rt');
+  const safe = $('#playSafe');
+  if (safe) safe.checked = launchSafe;
+
+  const summary = $('#playOptionsSummary');
+  if (summary) {
+    const parts = [
+      effectiveProfile === 'series-s' ? t('play.profileS') : t('play.profileX'),
+      launchResolution ? launchResolution.replace('x', ' × ') : t('play.resAutoSummary'),
+      launchVram === 'auto' ? t('play.vramAutoSummary') : `VRAM ${launchVram} GB`,
+      rtEnabled ? t('play.rtOn') : t('play.rtOff'),
+    ];
+    if (launchSafe) parts.push(t('play.safe'));
+    summary.textContent = parts.join(' · ');
+  }
+  const optionsNote = $('#playOptionsNote');
+  if (optionsNote) {
+    optionsNote.textContent =
+      strategy === 'script' ? t('play.profileScriptNote') : t('play.optionsNote');
+  }
   const openRuntime = $('#playOpenRuntime');
   if (openRuntime) openRuntime.disabled = !runtime;
   const openSource = $('#playOpenSource');
@@ -1901,12 +1952,33 @@ function bindPlay() {
     });
   }
 
+  const saveLaunchOption = async (patch) => {
+    await persist(patch);
+    renderPlay();
+  };
+
   const rt = $('#playRt');
   if (rt) {
-    rt.addEventListener('change', async () => {
-      state.config.dexnomRayTracing = rt.checked;
-      if (IS_DESKTOP) await window.portwatch.saveConfig({ dexnomRayTracing: rt.checked });
-    });
+    rt.addEventListener('change', () => saveLaunchOption({ dexnomRayTracing: rt.checked }));
+  }
+
+  const profile = $('#playProfile');
+  if (profile) {
+    profile.addEventListener('change', () => saveLaunchOption({ launchProfile: profile.value }));
+  }
+  const resolution = $('#playResolution');
+  if (resolution) {
+    resolution.addEventListener('change', () =>
+      saveLaunchOption({ launchResolution: resolution.value })
+    );
+  }
+  const vram = $('#playVram');
+  if (vram) {
+    vram.addEventListener('change', () => saveLaunchOption({ launchVram: vram.value }));
+  }
+  const safe = $('#playSafe');
+  if (safe) {
+    safe.addEventListener('change', () => saveLaunchOption({ launchSafe: safe.checked }));
   }
 
   const cmd = $('#playMsvcCmd');
@@ -3224,6 +3296,7 @@ async function boot() {
 
   buildStars();
   buildSkylines();
+  buildLosSantosCity();
   bindParallax();
   startClock();
 

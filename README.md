@@ -96,6 +96,16 @@ A aba **Jogar** integra qualquer fork do **VIctory** baixada na aba **Downloads*
 
 Forks de script e de compilação gravam dados e saves em `%LOCALAPPDATA%\victory\data` e cache em `%LOCALAPPDATA%\victory\cache`. Forks com instalador usam `<Pasta de instalação>\state` e `<Pasta de instalação>\cache`. O seletor mostra **Não preparado** até a fork ser compilada ou instalada.
 
+**Opções de execução**
+
+O card **Opções de execução**, acima da preparação, define o que será aplicado na próxima vez que você clicar em **Jogar**:
+
+- **Perfil:** `Series X` (padrão) ou `Series S` (1080p, mais leve). Em forks de script o perfil fica fixo em Series X, porque o `play.ps1` da fork não recebe `--console`; resolução e VRAM continuam valendo.
+- **Resolução:** `Automática` (não envia nada) ou um dos tamanhos que o próprio título conhece (`1280x720`, `1664x936`, `1920x1080`, `2560x1440`, `3840x2160`), passado como `VICTORY_OUTPUT`.
+- **Limite de VRAM:** `Automático` ou 4–16 GB. O valor vira `VICTORY_TEXTURE_BUDGET_MB` (5/8 do total) e `VICTORY_CARD_BUFFERS_MB` (1/8); 8 GB usa 5120/1024, o mesmo preset do kit da RX 6600.
+- **Ray tracing experimental:** `--rt` em instalador/executável ou `-RayTracing` em forks de script.
+- **Modo seguro:** desliga os caminhos mais novos (`VICTORY_THIN`, `VICTORY_JOIN_PARTS`, `VICTORY_UPLOAD_AHEAD`, `VICTORY_UNDER_WIDE`, `VICTORY_LAND_ECHO`) e usa `-Safe`/`--no-upload-ahead`. Use se o jogo travar ou mostrar artefatos.
+
 **Pré-requisitos para preparar o runtime**
 
 - Windows 10/11 64-bit com driver Direct3D 12 atualizado.
@@ -109,7 +119,7 @@ Forks de script e de compilação gravam dados e saves em `%LOCALAPPDATA%\victor
 1. Baixe a fork na aba **Downloads** (o launcher seleciona a última baixada) ou escolha a pasta de uma cópia já extraída em **Jogar → Escolher pasta**. A pasta precisa conter `.victory-root`.
 2. Abra **Jogar**, escolha a fork no seletor **Fork / runtime** e confira o executável do jogo; use **Escolher .exe** se precisar. Em forks com instalador, a pasta padrão é `%LOCALAPPDATA%\<nome da fork> Runtime` e pode ser trocada em **Pasta de instalação**. Em forks de script ou compilação, a linha vira **Dados e saves** e mostra `%LOCALAPPDATA%\victory\data`.
 3. Clique em **Preparar / atualizar** (ou **Compilar / atualizar**). O launcher roda o `Setup-*.ps1` da fork ou `cargo build --locked --profile diag -p victory --features diagnostics`, mostra o log ao vivo e libera o botão quando o runtime fica pronto. Se o Build Tools não for detectado, use **Localizar Build Tools** ou **Instalar Build Tools**; o andamento aparece na própria aba e o log fica em `data\logs\msvc-install.log`.
-4. Clique em **Jogar**. O botão vira **Parar** enquanto o jogo estiver aberto. O ray tracing experimental é ativado pelo interruptor e é passado como `--rt` para instalador/executável ou `-RayTracing` para forks de script. Na tela inicial, **EXECUTAR** fica ao lado de **VER CORRIDA** e abre o jogo com a fork selecionada; se ainda faltar configuração, ele leva para esta aba.
+4. Ajuste as **Opções de execução** (perfil, resolução, VRAM, ray tracing e modo seguro) e clique em **Jogar**. O botão vira **Parar** enquanto o jogo estiver aberto. Na tela inicial, **EXECUTAR** fica ao lado de **VER CORRIDA** e abre o jogo com a fork selecionada; se ainda faltar configuração, ele leva para esta aba.
 
 O log da preparação fica em `data\logs\<fork>-setup.log` (o DexNom mantém `data\logs\dexnom-setup.log`). A fork é código de terceiros: compilar e executar roda código no seu PC. Use apenas com uma cópia legal do jogo.
 
