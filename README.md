@@ -1,5 +1,88 @@
 # PortWatch Hub
 
+## English
+
+A desktop hub for the **PortWatch VI** race — the community effort to run **GTA VI on PC**. The hub reads the official live tracker, ranks every project, downloads the public source of projects and forks, and checks whether your PC can handle the target you pick.
+
+Built by **Nicolas Garcia (Nico.SCI)**.
+
+![PortWatch Hub preview](docs/preview.png)
+
+- Race site: <https://portwatch-vi.xyz/#top>
+- Tracker on GitHub: <https://github.com/4lwayz/portwatch-vi>
+
+### Download and run
+
+[![Download for Windows](https://img.shields.io/badge/download-Windows%20portable-ff6b9d?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/nicogarciasci/portwatch-hub/releases/latest)
+
+Download the ZIP from **[Releases](https://github.com/nicogarciasci/portwatch-hub/releases/latest)**, extract it and open **PortWatch Hub.exe**. Git and Node.js are not required. Requirements: Windows 10/11 64-bit.
+
+If SmartScreen warns that the app is unsigned, click **More info → Run anyway**.
+
+### What it does
+
+- **Live race:** reads `data/tracker.json` from the official repository and applies the same scoring model as the site (Groundwork → Exe runs → First frame → Main menu → In the world → Playable → Complete, with the story/render/performance/stability tracks).
+- **Full leaderboard:** ranked projects, private builds, watchlist and retired projects, with target filters (GTA VI or general layers) and sorting by progress, stars or activity.
+- **Built-in downloads:** lists every public project in the tracker and every PortWatch fork, with search, progress and automatic ZIP extraction. When you download a fork, the launcher asks where to save it.
+- **Play with any VIctory fork:** detects downloaded forks (DexNom, AvatarManz, Belobug, hyphennn and others), picks the setup mode each one provides (installer, `scripts/play.ps1`, Cargo build or a ready executable) and launches GTA VI with your own local copy of the game, with a **Play/Stop** button, a **Run** shortcut on the home screen, optional ray tracing and a per-fork log.
+- **Game saves:** a **Saves** tab next to **Settings** to install a save from a ZIP or folder, open the runtime folder, delete with automatic backup and restore any of the last 8 backups.
+- **Hardware:** detects CPU, GPU, VRAM, RAM and storage, lets you simulate other parts and compares your PC with 1080p to 4K targets. About 75 GPUs and 60 CPUs on a relative scale.
+- **Themes:** **Vice City** (default) and **Los Santos**, each with its own scene, colors and radio.
+- **Trilingual:** Portuguese (Brazil), English and Spanish, chosen on first launch and switchable in Settings.
+- **Local radio:** five synthwave stations generated with WebAudio inside the launcher, no internet needed, with three internal tracks that rotate automatically.
+- **Parallax scene:** sky, sun, skyline, city, hills and water reflection follow the mouse in both scenes.
+- **Auto refresh:** the tracker reloads at your chosen interval (1 to 60 minutes) and can be refreshed instantly with the button or the `R` key.
+
+The hub **does not** host, download or link game files, keys or executables. Downloads are only the public ZIPs from GitHub repositories.
+
+### Play tab (VIctory forks)
+
+The **Play** tab integrates any **VIctory** fork downloaded in the **Downloads** tab. The launcher **does not download the game**: point it at the executable of your own GTA VI (Xbox Series X|S) copy and pick the fork in the **Fork / runtime** selector.
+
+| The fork provides | Strategy | What the launcher does |
+| --- | --- | --- |
+| `Setup-*.ps1` | Installer | Runs the setup in the chosen folder and opens the installed runtime |
+| `scripts/play.ps1` | Script | Builds with Cargo (`--profile diag`) and starts through the fork's script |
+| Only `Cargo.toml` | Build | Builds with Cargo and starts `victory.exe` directly |
+| Ready `victory.exe` or `victory-play.exe` | Executable | Starts the binary directly, no build |
+
+**Launch options** (the card above the setup area) apply the next time you click **Play**:
+
+- **Profile:** `Series X` (default) or `Series S` (1080p, lighter). Script forks stay on Series X because their `play.ps1` does not accept `--console`; resolution and VRAM still apply.
+- **Resolution:** `Automatic` (sends nothing) or one of the sizes the title knows (`1280x720`, `1664x936`, `1920x1080`, `2560x1440`, `3840x2160`), sent as `VICTORY_OUTPUT` and `VICTORY_DISPLAY_MODE`.
+- **VRAM limit:** `Automatic` or 4–16 GB. The value becomes `VICTORY_TEXTURE_BUDGET_MB` (5/8 of the total) and `VICTORY_CARD_BUFFERS_MB` (1/8); 8 GB uses 5120/1024, the same preset as the RX 6600 kit.
+- **Experimental ray tracing:** `--rt` for installers/executables or `-RayTracing` for script forks.
+- **Safe mode:** disables the newer paths (`VICTORY_THIN`, `VICTORY_JOIN_PARTS`, `VICTORY_UPLOAD_AHEAD`, `VICTORY_UNDER_WIDE`, `VICTORY_LAND_ECHO`) and uses `-Safe`/`--no-upload-ahead`. Use it if the game crashes or shows artifacts.
+
+**Requirements:** Windows 10/11 64-bit with an up-to-date Direct3D 12 driver; Rust (rustup + Cargo); Visual Studio Build Tools with the **Desktop development with C++** workload and the **Windows SDK**; at least 5 GB free on the fork's drive; a GPU with mesh shader and Shader Model 6.6 support. The app can install Build Tools for you (about 6 GB free on C:).
+
+**Using it:**
+
+1. Download a fork in **Downloads** (the launcher selects the latest one) or choose an already extracted folder in **Play → Choose folder**. The folder must contain `.victory-root`.
+2. Open **Play**, pick the fork in the **Fork / runtime** selector and confirm the game executable. Use **Choose .exe** if needed.
+3. Click **Prepare / update** (or **Build / update**). The launcher runs the fork's `Setup-*.ps1` or `cargo build --locked --profile diag -p victory --features diagnostics`, shows the live log and unlocks the button when the runtime is ready.
+4. Adjust the **Launch options** and click **Play**. The button turns into **Stop** while the game is open.
+
+Logs: `data\logs\<fork>-setup.log`; DexNom diagnostics are in `%LOCALAPPDATA%\DexNom Runtime\logs`. The fork is third-party code: building and running it executes code on your PC. Use it only with a legal copy of the game.
+
+### Updates
+
+The launcher checks GitHub releases on startup and every 6 hours. When a newer version exists, it shows a notice in the footer and a card in **About**, downloads the update package, verifies the SHA-256 and installs it on restart. Your `data` folder, saves, logs and downloads are preserved. You can turn automatic checks off in **Settings → Launcher**.
+
+### Common problems
+
+- **Black screen with audio on DexNom:** in **Play → Resolution**, pick your monitor's resolution. On **Automatic**, DexNom reports 3840×2160 to the game and the window is larger than a 1080p screen. Since 2.7.1 the launcher sends `VICTORY_DISPLAY_MODE` along with the resolution; if the game's `settings.xml` is already at 4K, set `<resolutionFullscreen>` to the same resolution.
+- **"No connection" in the tracker:** check your internet and try **Refresh**; if GitHub is down, the hub uses the last local cache.
+- **Empty fork list:** the GitHub API may be rate-limited. Add a token in **Settings → Tracker** and refresh.
+- **Build fails:** check `data\logs\<fork>-setup.log`, confirm Rust and Build Tools are installed, at least 5 GB free, and that the fork has `Cargo.toml` with the `diag` profile and the `diagnostics` feature.
+- **Launcher does not open:** run `INICIAR.cmd`; it reports what is missing (Node.js, npm or dependencies) and tries to install. If a shortcut points to an old folder, run `CRIAR-ATALHO.cmd` again.
+
+### Legal
+
+Personal, experimental project, not affiliated with Rockstar Games or Take-Two Interactive. GTA, GTA VI and Los Santos belong to their respective owners. The launcher does not redistribute game files.
+
+## Português
+
 Uma central de mesa para acompanhar a corrida **PortWatch VI** — os esforços da comunidade para rodar **GTA VI no PC**. O hub lê o tracker oficial ao vivo, ranqueia os projetos, baixa o código público de cada projeto e fork, e ainda verifica se o seu PC aguenta o alvo escolhido.
 
 Feito por **Nicolas Garcia (Nico.SCI)**.
@@ -9,15 +92,15 @@ Feito por **Nicolas Garcia (Nico.SCI)**.
 - Site da corrida: <https://portwatch-vi.xyz/#top>
 - Tracker no GitHub: <https://github.com/4lwayz/portwatch-vi>
 
-## Baixar pronto para usar
+### Baixar pronto para usar
 
-[![Baixar para Windows](https://img.shields.io/badge/baixar-Windows%20port%C3%A1til-ff6b9d?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/breelybr-pixel/portwatch-hub/releases/latest)
+[![Baixar para Windows](https://img.shields.io/badge/baixar-Windows%20port%C3%A1til-ff6b9d?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/nicogarciasci/portwatch-hub/releases/latest)
 
-Baixe o ZIP na página de **[Releases](https://github.com/breelybr-pixel/portwatch-hub/releases/latest)**, extraia e abra **PortWatch Hub.exe**. Não precisa de Git nem Node.js. Requisitos: Windows 10/11 64-bit.
+Baixe o ZIP na página de **[Releases](https://github.com/nicogarciasci/portwatch-hub/releases/latest)**, extraia e abra **PortWatch Hub.exe**. Não precisa de Git nem Node.js. Requisitos: Windows 10/11 64-bit.
 
 Se o Windows SmartScreen avisar que o app não tem assinatura, clique em **Mais informações → Executar assim mesmo**.
 
-## O que ele faz
+### O que ele faz
 
 - **Corrida ao vivo:** busca `data/tracker.json` do repositório oficial e aplica o mesmo modelo de pontuação do site (Groundwork → Exe runs → First frame → Main menu → In the world → Playable → Complete, com as trilhas story/render/performance/stability).
 - **Leaderboard completo:** projetos ranqueados, builds privadas, watchlist e projetos desativados, com filtros por alvo (GTA VI ou camadas gerais) e ordenação por progresso, estrelas ou atividade.
@@ -33,7 +116,7 @@ Se o Windows SmartScreen avisar que o app não tem assinatura, clique em **Mais 
 
 O hub **não** hospeda, baixa nem linka arquivos do jogo, chaves ou executáveis. Os downloads são apenas os ZIPs públicos dos repositórios do GitHub.
 
-## Como abrir
+### Como abrir
 
 **Primeira vez:** dê dois cliques em `INICIAR.cmd`. Ele confere o Node.js, instala as dependências automaticamente e abre o hub. Funciona em qualquer pasta — não há caminho fixo.
 
@@ -53,7 +136,7 @@ Requisitos: Windows 10/11 e Node.js 22 ou mais recente (o npm vem junto).
 
 **Só a interface, sem o app:** `npm run preview` e abra <http://localhost:4317>. O preview inclui proxies same-origin para o tracker e para a API de forks, então a corrida e a lista de downloads funcionam no navegador. Downloads de ZIP e abertura de pastas exigem o app desktop.
 
-## Corrida
+### Corrida
 
 A corrida é montada a partir do tracker oficial:
 
@@ -68,7 +151,7 @@ Cada cartão mostra a pontuação, a fase alcançada, o alvo, a abordagem, as es
 
 A pontuação é recalculada no launcher com as mesmas regras do site: a escada de milestones vale os primeiros 50 pontos e, a partir de **Playable**, as quatro trilhas (story 35%, render 25%, performance 20%, estabilidade 20%) preenchem os outros 50.
 
-## Downloads
+### Downloads
 
 A aba **Downloads** reúne duas fontes:
 
@@ -81,7 +164,7 @@ A pasta padrão é `Downloads` dentro da pasta do launcher. Use **Escolher pasta
 
 Projetos grandes podem demorar. Se a API do GitHub limitar as requisições, preencha um **token do GitHub** em **Ajustes → Tracker** — ele é opcional e fica salvo apenas em `data\config.json`.
 
-## Jogar (forks do VIctory)
+### Jogar (forks do VIctory)
 
 A aba **Jogar** integra qualquer fork do **VIctory** baixada na aba **Downloads** — DexNom, AvatarManz, Belobug, hyphennn e outras. O launcher **não baixa o jogo**: você aponta para o executável da sua própria cópia de GTA VI (Xbox Series X|S) e escolhe a fork no seletor **Fork / runtime**. O DexNom continua disponível como uma das opções.
 
@@ -123,7 +206,7 @@ O card **Opções de execução**, acima da preparação, define o que será apl
 
 O log da preparação fica em `data\logs\<fork>-setup.log` (o DexNom mantém `data\logs\dexnom-setup.log`). A fork é código de terceiros: compilar e executar roda código no seu PC. Use apenas com uma cópia legal do jogo.
 
-## Saves do jogo
+### Saves do jogo
 
 A aba **Saves**, ao lado de **Ajustes**, gerencia os saves do runtime selecionado na aba **Jogar**. Eles **não** ficam na pasta do jogo:
 
@@ -146,7 +229,7 @@ Antes de substituir, o launcher cria um **backup automático** dos saves atuais.
 
 O limite é o mesmo do runtime: **256 MB** por save e até 20.000 arquivos. O ZIP é validado contra entradas com `..` ou caminhos absolutos antes de extrair. O launcher não baixa saves da internet; você escolhe o arquivo ou a pasta no seu PC.
 
-## Hardware
+### Hardware
 
 A aba **Hardware** detecta o PC atual pelo Windows e transforma cada componente em uma nota de 0 a 100. Depois compara essa nota com o alvo escolhido e mostra o veredito **Pronto para o alvo**, **Jogável com ajustes** ou **Abaixo do recomendado**.
 
@@ -161,14 +244,14 @@ A escala é relativa e comprimida: **100** na GPU equivale à **RTX 5090** e **1
 
 A detecção lê o nome da GPU, a VRAM, o modelo e os núcleos da CPU, a quantidade/tipo/velocidade da RAM e o tipo do disco de downloads. Use **Atualizar detecção** para reler o PC. Os selects de peças ficam sempre disponíveis: ao mudar qualquer componente, o modo manual liga sozinho; o interruptor **Usar hardware detectado** volta para a detecção real. As notas são estimativas inspiradas em dados da comunidade; não medem o desempenho real de cada port.
 
-## Temas
+### Temas
 
 - **Vice City** (padrão): anoitecer neon em Leonida, sol listrado, palmeiras e oceano.
 - **Los Santos**: sol de San Andreas, colinas, cidade e pier ao entardecer.
 
 A troca é imediata em **Ajustes → Aparência** e muda o cenário, as cores dos menus, os destaques e até os nomes das estações de rádio. A preferência fica salva. As duas cenas têm parallax próprio: sol, skyline/cidade, colinas, água e reflexos acompanham o mouse em profundidades diferentes.
 
-## Atalhos
+### Atalhos
 
 | Tecla | Ação |
 | --- | --- |
@@ -179,7 +262,7 @@ A troca é imediata em **Ajustes → Aparência** e muda o cenário, as cores do
 
 A rádio fica no canto direito do dock e começa tocando. Clique no nome ou na seta para abrir a lista de estações; clique no botão redondo para pausar ou continuar. Cada estação tem três faixas internas: o nome da faixa atual aparece no dock e a troca acontece sozinha a cada volta da progressão. A estação e o estado ficam salvos.
 
-## Ajustes úteis
+### Ajustes úteis
 
 - **Aparência:** alterna Vice City e Los Santos.
 - **Idioma:** aplica na hora e vale para o launcher, avisos e mensagens de erro.
@@ -195,7 +278,7 @@ A rádio fica no canto direito do dock e começa tocando. Clique no nome ou na s
 
 As preferências ficam em `data\config.json`.
 
-## Atualizações do launcher
+### Atualizações do launcher
 
 O PortWatch Hub consulta as releases do GitHub ao abrir e a cada 6 horas. Quando existe uma versão mais nova:
 
@@ -209,7 +292,7 @@ Em **Ajustes → Launcher** dá para desligar a verificação automática ou per
 
 Quem estiver na **2.5.0** ou anterior precisa baixar a **2.6.0** uma única vez pela release. A partir dela, as próximas versões chegam pelo próprio launcher.
 
-## Estrutura
+### Estrutura
 
 ```
 PortWatch Hub/
@@ -242,7 +325,7 @@ PortWatch Hub/
 
 O ícone da janela e do atalho é `app\assets\icon.ico`. Para trocar, substitua `icon.png` e rode `npm run icon`; o script gera um ICO com tamanhos de 16 a 256 px. O `CRIAR-ATALHO.cmd` usa esse ícone.
 
-## Créditos
+### Créditos
 
 - Launcher, interface e direção visual: **Nicolas Garcia (Nico.SCI)**.
 - Corrida, tracker e dados: **PortWatch VI**, de **4lwayz** e colaboradores.
@@ -250,7 +333,7 @@ O ícone da janela e do atalho é `app\assets\icon.ico`. Para trocar, substitua 
 - Tipografia: **Anton**, **Yellowtail** e **Inter**, sob a SIL Open Font License, com arquivos locais em `app/fonts`.
 - O launcher não redistribui arquivos do jogo.
 
-## Problemas comuns
+### Problemas comuns
 
 - **“Sem conexão” no tracker:** confira a internet e tente **Atualizar**; se o GitHub estiver fora do ar, o hub usa o último cache local.
 - **Lista de forks vazia:** a API do GitHub pode ter atingido o limite. Preencha um token em **Ajustes → Tracker** e atualize.
