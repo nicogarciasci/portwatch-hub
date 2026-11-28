@@ -266,6 +266,7 @@ O ícone da janela e do atalho é `app\assets\icon.ico`. Para trocar, substitua 
 - **A compilação da fork falhou:** abra o log em `data\logs\<fork>-setup.log`. Confira se o Rust e o Build Tools estão instalados, se há pelo menos 5 GB livres e se a fork tem `Cargo.toml` com o perfil `diag` e a feature `diagnostics`.
 - **O botão Jogar está desabilitado:** selecione a fork, confirme o executável do jogo e clique em **Preparar / atualizar** (ou **Compilar / atualizar**). O botão libera quando o runtime fica pronto.
 - **O runtime não inicia o jogo:** confirme que a fork foi preparada, que o `.exe` apontado é o da instalação correta e que a GPU suporta mesh shaders/Shader Model 6.6. Veja o log em `data\logs\<fork>-setup.log`; no DexNom, os diagnósticos ficam em `%LOCALAPPDATA%\DexNom Runtime\logs`.
+- **Tela preta na DexNom com áudio:** escolha em **Jogar → Resolução** a resolução do seu monitor. Em **Automática**, a DexNom reporta 3840×2160 ao jogo e a janela fica maior que a tela num monitor 1080p. A 2.7.1 passa `VICTORY_DISPLAY_MODE` junto com a resolução; se o `settings.xml` do jogo já estiver em 4K, ajuste `<resolutionFullscreen>` para a mesma resolução.
 - **O launcher não abre:** rode `INICIAR.cmd`; ele mostra o que falta (Node.js, npm ou dependências) e tenta instalar. Se o atalho estiver apontando para uma pasta antiga, rode `CRIAR-ATALHO.cmd` de novo.
 
 ---

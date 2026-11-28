@@ -50,10 +50,12 @@ const DEXNOM_SETUP_LOG = path.join(LOGS_DIR, 'dexnom-setup.log');
 const MSVC_INSTALL_LOG = path.join(LOGS_DIR, 'msvc-install.log');
 const VS_BUILDTOOLS_URL = 'https://aka.ms/vs/17/release/vs_BuildTools.exe';
 
-// Opções de execução do GTA VI (aba Jogar). A resolução usa VICTORY_OUTPUT,
-// um dos tamanhos que o próprio título conhece; o limite de VRAM vira
-// VICTORY_TEXTURE_BUDGET_MB + VICTORY_CARD_BUFFERS_MB (5/8 e 1/8 do total,
-// como no preset de 8 GB do kit: 5120/1024).
+// Opções de execução do GTA VI (aba Jogar). A resolução vira VICTORY_OUTPUT
+// e VICTORY_DISPLAY_MODE: a DexNom lê o segundo como o tamanho do display e,
+// sem ele, reporta 3840x2160 ao jogo (janela maior que a tela num monitor
+// 1080p). O limite de VRAM vira VICTORY_TEXTURE_BUDGET_MB +
+// VICTORY_CARD_BUFFERS_MB (5/8 e 1/8 do total, como no preset de 8 GB do kit:
+// 5120/1024).
 const LAUNCH_PROFILES = ['series-x', 'series-s'];
 const LAUNCH_RESOLUTIONS = ['', '1280x720', '1664x936', '1920x1080', '2560x1440', '3840x2160'];
 const LAUNCH_VRAM = ['auto', '4', '6', '8', '10', '12', '16'];
@@ -1420,7 +1422,10 @@ function launchSettings() {
   const safe = Boolean(cfg.launchSafe);
   const preset = LAUNCH_VRAM_PRESETS[vram];
   const env = {};
-  if (resolution) env.VICTORY_OUTPUT = resolution;
+  if (resolution) {
+    env.VICTORY_OUTPUT = resolution;
+    env.VICTORY_DISPLAY_MODE = resolution;
+  }
   if (preset) {
     env.VICTORY_TEXTURE_BUDGET_MB = String(preset.texture);
     env.VICTORY_CARD_BUFFERS_MB = String(preset.buffers);

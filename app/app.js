@@ -51,7 +51,7 @@ const VIEW_META = {
 const state = {
   config: { ...DEFAULTS },
   defaults: { ...DEFAULTS },
-  appVersion: '2.7.0',
+  appVersion: '2.7.1',
   site: SITE_URL,
   trackerRepo: TRACKER_GITHUB,
   tracker: null,
@@ -81,7 +81,7 @@ const state = {
     busy: false,
   },
   update: {
-    current: '2.7.0',
+    current: '2.7.1',
     latest: '',
     available: false,
     checkedAt: null,
@@ -1612,8 +1612,13 @@ function renderPlay() {
   }
   const optionsNote = $('#playOptionsNote');
   if (optionsNote) {
+    const isDexnom = Boolean(fork && /dexnom/i.test(`${fork.name || ''} ${fork.id || ''}`));
     optionsNote.textContent =
-      strategy === 'script' ? t('play.profileScriptNote') : t('play.optionsNote');
+      strategy === 'script'
+        ? t('play.profileScriptNote')
+        : isDexnom
+          ? t('play.optionsNoteDexnom')
+          : t('play.optionsNote');
   }
   const openRuntime = $('#playOpenRuntime');
   if (openRuntime) openRuntime.disabled = !runtime;
