@@ -10,6 +10,21 @@ const SITE_URL = 'https://portwatch-vi.xyz/';
 const TRACKER_GITHUB = 'https://github.com/4lwayz/portwatch-vi';
 const RELEASES_URL = 'https://github.com/nicogarciasci/portwatch-hub/releases/latest';
 
+// Fontes de runtime curadas pelo hub. Nao sao forks do tracker: sao
+// snapshots publicos de codigo que rodam o GTA VI e ficam disponiveis
+// para qualquer usuario, sem depender da API de forks do GitHub.
+const RUNTIME_FORKS = [
+  {
+    repo: 'Ancient-Souzou/Whiplash-Contribution',
+    label: 'Whiplash/Contribution',
+    folder: 'Whiplash-Contribution',
+    branch: 'main',
+    owner: 'Ancient-Souzou',
+    pushedAt: '2026-11-28T20:03:03Z',
+    description: 'Community AMD-focused VIctory source snapshot. Not an official Whiplash release.',
+  },
+];
+
 const DEFAULTS = {
   language: null,
   theme: 'vice',
@@ -52,7 +67,7 @@ const VIEW_META = {
 const state = {
   config: { ...DEFAULTS },
   defaults: { ...DEFAULTS },
-  appVersion: '2.7.3',
+  appVersion: '2.7.4',
   site: SITE_URL,
   trackerRepo: TRACKER_GITHUB,
   tracker: null,
@@ -82,7 +97,7 @@ const state = {
     busy: false,
   },
   update: {
-    current: '2.7.3',
+    current: '2.7.4',
     latest: '',
     available: false,
     checkedAt: null,
@@ -717,11 +732,11 @@ function renderHome() {
   if (homeUpdated) homeUpdated.textContent = meta && meta.updated ? fmtTime(meta.updated) : '—';
 
   const projects = countProjects();
-  const forks = state.forks.length;
+  const forks = state.forks.length + RUNTIME_FORKS.length;
   const homeProjects = $('#homeProjects');
   if (homeProjects) homeProjects.textContent = state.tracker ? String(projects) : '—';
   const homeForks = $('#homeForks');
-  if (homeForks) homeForks.textContent = state.forks.length ? String(forks) : '—';
+  if (homeForks) homeForks.textContent = state.forks.length || RUNTIME_FORKS.length ? String(forks) : '—';
   const dlCountPill = $('#dlCountPill');
   if (dlCountPill) dlCountPill.textContent = projects || forks ? String(projects + forks) : '—';
 }
@@ -947,6 +962,21 @@ function projectItems() {
     });
 }
 
+function runtimeForkItems() {
+  return RUNTIME_FORKS.map((fork) => ({
+    kind: 'runtime',
+    key: fork.repo,
+    repo: fork.repo,
+    branch: fork.branch || 'main',
+    label: fork.label || fork.folder,
+    folder: fork.folder,
+    stars: null,
+    pushedAt: fork.pushedAt || null,
+    owner: fork.owner || fork.repo.split('/')[0],
+    description: fork.description || '',
+  }));
+}
+
 function forkItems() {
   return state.forks.map((fork) => {
     const fullName = fork.fullName || `${fork.owner}/${fork.name}`;
@@ -967,7 +997,7 @@ function forkItems() {
 }
 
 function allDownloadItems() {
-  return [...projectItems(), ...forkItems()];
+  return [...projectItems(), ...runtimeForkItems(), ...forkItems()];
 }
 
 function downloadedSet() {
@@ -1011,16 +1041,24 @@ function downloadRow(item) {
 
   const pushed = item.pushedAt ? ` · ${t('dl.updated', { when: fmtDate(item.pushedAt) })}` : '';
   const archived = item.archived ? ` · ${t('race.offline')}` : '';
+  const stars = Number(item.stars) > 0 ? ` · ${item.stars}★` : '';
+  const icon = item.kind === 'project' ? 'i-folder' : 'i-code';
+  const badge =
+    item.kind === 'project'
+      ? t('dl.projects')
+      : item.kind === 'runtime'
+        ? t('dl.runtimeBadge')
+        : t('dl.forksCount');
 
   return `
     <div class="dl-row" data-repo="${esc(item.repo)}">
-      <span class="dl-ico" aria-hidden="true"><svg class="ic"><use href="#${item.kind === 'fork' ? 'i-code' : 'i-folder'}"></use></svg></span>
+      <span class="dl-ico" aria-hidden="true"><svg class="ic"><use href="#${icon}"></use></svg></span>
       <div class="dl-copy">
         <div class="dl-title">
           <b>${esc(item.label)}</b>
-          <span class="dl-badge">${esc(item.kind === 'fork' ? t('dl.forksCount') : t('dl.projects'))}</span>
+          <span class="dl-badge">${esc(badge)}</span>
         </div>
-        <small>${esc(item.repo)} · ${esc(item.branch)} · ${item.stars}★${esc(pushed)}${esc(archived)}</small>
+        <small>${esc(item.repo)} · ${esc(item.branch)}${esc(stars)}${esc(pushed)}${esc(archived)}</small>
         <div class="dl-progress"${progress ? '' : ' hidden'}><i style="width:${percent}%"></i></div>
       </div>
       ${action}
@@ -1040,8 +1078,10 @@ function renderDownloadList(root, items, emptyKey) {
 function renderDownloads() {
   const query = state.dlQuery.trim().toLowerCase();
   const projects = projectItems();
+  const runtimeForks = runtimeForkItems();
   const forks = forkItems();
   const visibleProjects = projects.filter((item) => matchesQuery(item, query));
+  const visibleRuntimeForks = runtimeForks.filter((item) => matchesQuery(item, query));
   const visibleForks = forks.filter((item) => matchesQuery(item, query));
 
   renderDownloadList(
@@ -1049,6 +1089,7 @@ function renderDownloads() {
     visibleProjects,
     state.tracker ? 'dl.empty' : state.trackerLoading ? 'race.loading' : 'race.error'
   );
+  renderDownloadList($('#dlRuntimeForks'), visibleRuntimeForks, 'dl.empty');
   renderDownloadList(
     $('#dlForks'),
     visibleForks,
@@ -1058,10 +1099,16 @@ function renderDownloads() {
   const count = (visible, total) => (query ? `${visible} / ${total}` : String(total));
   const projectsCount = $('#dlProjectsCount');
   if (projectsCount) projectsCount.textContent = state.tracker ? count(visibleProjects.length, projects.length) : '—';
+  const runtimeForksCount = $('#dlRuntimeForksCount');
+  if (runtimeForksCount) runtimeForksCount.textContent = count(visibleRuntimeForks.length, runtimeForks.length);
   const forksCount = $('#dlForksCount');
   if (forksCount) forksCount.textContent = state.forks.length ? count(visibleForks.length, forks.length) : '—';
   const total = $('#dlTotal');
-  if (total) total.textContent = t('dl.count', { n: visibleProjects.length + visibleForks.length });
+  if (total) {
+    total.textContent = t('dl.count', {
+      n: visibleProjects.length + visibleRuntimeForks.length + visibleForks.length,
+    });
+  }
 
   const dir = state.config.downloadsDir || state.downloads.dir || '—';
   const dirEl = $('#dlDir');
@@ -1069,12 +1116,16 @@ function renderDownloads() {
   const settingsDir = $('#settingsDlDir');
   if (settingsDir) settingsDir.textContent = dir;
 
+  const totalItems = projects.length + runtimeForks.length + forks.length;
   const pill = $('#dlCountPill');
-  if (pill) pill.textContent = projects.length || forks.length ? String(projects.length + forks.length) : '—';
+  if (pill) pill.textContent = totalItems ? String(totalItems) : '—';
   const homeProjects = $('#homeProjects');
   if (homeProjects) homeProjects.textContent = state.tracker ? String(projects.length) : '—';
   const homeForks = $('#homeForks');
-  if (homeForks) homeForks.textContent = state.forks.length ? String(forks.length) : '—';
+  if (homeForks) {
+    const forkTotal = forks.length + runtimeForks.length;
+    homeForks.textContent = state.forks.length || runtimeForks.length ? String(forkTotal) : '—';
+  }
 }
 
 async function loadDownloads() {

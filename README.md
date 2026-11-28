@@ -2,7 +2,7 @@
 
 ## English
 
-A desktop hub for the **PortWatch VI** race — the community effort to run **GTA VI on PC**. The hub reads the official live tracker, ranks every project, downloads the public source of projects and forks, and checks whether your PC can handle the target you pick.
+A desktop hub for the **PortWatch VI** race — the community effort to run **GTA VI on PC**. The hub reads the official live tracker, ranks every project, downloads the public source of projects, forks and curated runtimes, and checks whether your PC can handle the target you pick.
 
 Built by **Nicolas Garcia (Nico.SCI)**.
 
@@ -23,7 +23,7 @@ If SmartScreen warns that the app is unsigned, click **More info → Run anyway*
 
 - **Live race:** reads `data/tracker.json` from the official repository and applies the same scoring model as the site (Groundwork → Exe runs → First frame → Main menu → In the world → Playable → Complete, with the story/render/performance/stability tracks).
 - **Full leaderboard:** ranked projects, private builds, watchlist and retired projects, with target filters (GTA VI or general layers) and sorting by progress, stars or activity.
-- **Built-in downloads:** lists every public project in the tracker and every PortWatch fork, with search, progress and automatic ZIP extraction. When you download a fork, the launcher asks where to save it.
+- **Built-in downloads:** lists every public project in the tracker, every PortWatch fork and a curated set of runtime forks (starting with Whiplash/Contribution), with search, progress and automatic ZIP extraction. When you download a fork, the launcher asks where to save it.
 - **Play with any VIctory fork:** detects downloaded forks (DexNom, AvatarManz, Belobug, hyphennn and others), picks the setup mode each one provides (installer, `scripts/play.ps1`, Cargo build or a ready executable) and launches GTA VI with your own local copy of the game, with a **Play/Stop** button, a **Run** shortcut on the home screen, optional ray tracing and a per-fork log.
 - **Game saves:** a **Saves** tab next to **Settings** to install a save from a ZIP or folder, open the runtime folder, delete with automatic backup and restore any of the last 8 backups.
 - **Hardware:** detects CPU, GPU, VRAM, RAM and storage, lets you simulate other parts and compares your PC with 1080p to 4K targets. About 75 GPUs and 60 CPUs on a relative scale.
@@ -67,6 +67,18 @@ The **Play** tab integrates any **VIctory** fork downloaded in the **Downloads**
 
 Logs: `data\logs\<fork>-setup.log`; DexNom diagnostics are in `%LOCALAPPDATA%\DexNom Runtime\logs`. The fork is third-party code: building and running it executes code on your PC. Use it only with a legal copy of the game.
 
+### Downloads
+
+The **Downloads** tab gathers three sources:
+
+- **Race projects:** every effort with a public repository in the tracker.
+- **Runtime forks:** curated public runtimes shipped with the hub, starting with `Ancient-Souzou/Whiplash-Contribution` — an AMD-focused VIctory source snapshot, not an official Whiplash release.
+- **PortWatch forks:** every fork of `4lwayz/portwatch-vi`, sorted by the latest push.
+
+The ZIP is downloaded from GitHub (codeload or API) and extracted with `Expand-Archive` into the folder you choose. If the archive has a single root folder, its contents are flattened into the project folder.
+
+The default folder is `Downloads` inside the launcher folder. Use **Choose folder** to change it and **Open folder** to open it in Explorer. Progress shows on each row, with download and extraction phases.
+
 ### Updates
 
 The launcher checks GitHub releases on startup and every 6 hours. When a newer version exists, it shows a notice in the footer and a card in **About**, downloads the update package, verifies the SHA-256 and installs it on restart. Your `data` folder, saves, logs and downloads are preserved. You can turn automatic checks off in **Settings → Launcher**.
@@ -85,7 +97,7 @@ Personal, experimental project, not affiliated with Rockstar Games or Take-Two I
 
 ## Português
 
-Uma central de mesa para acompanhar a corrida **PortWatch VI** — os esforços da comunidade para rodar **GTA VI no PC**. O hub lê o tracker oficial ao vivo, ranqueia os projetos, baixa o código público de cada projeto e fork, e ainda verifica se o seu PC aguenta o alvo escolhido.
+Uma central de mesa para acompanhar a corrida **PortWatch VI** — os esforços da comunidade para rodar **GTA VI no PC**. O hub lê o tracker oficial ao vivo, ranqueia os projetos, baixa o código público de cada projeto, fork e runtime curado, e ainda verifica se o seu PC aguenta o alvo escolhido.
 
 Feito por **Nicolas Garcia (Nico.SCI)**.
 
@@ -106,7 +118,7 @@ Se o Windows SmartScreen avisar que o app não tem assinatura, clique em **Mais 
 
 - **Corrida ao vivo:** busca `data/tracker.json` do repositório oficial e aplica o mesmo modelo de pontuação do site (Groundwork → Exe runs → First frame → Main menu → In the world → Playable → Complete, com as trilhas story/render/performance/stability).
 - **Leaderboard completo:** projetos ranqueados, builds privadas, watchlist e projetos desativados, com filtros por alvo (GTA VI ou camadas gerais) e ordenação por progresso, estrelas ou atividade.
-- **Downloads integrados:** lista todos os projetos públicos do tracker e todos os forks do PortWatch, com busca, progresso e extração automática do ZIP. Ao baixar uma fork, o launcher pergunta em qual pasta você quer salvar.
+- **Downloads integrados:** lista todos os projetos públicos do tracker, todos os forks do PortWatch e uma seleção curada de forks de runtime (começando pela Whiplash/Contribution), com busca, progresso e extração automática do ZIP. Ao baixar uma fork, o launcher pergunta em qual pasta você quer salvar.
 - **Jogar com qualquer fork VIctory:** detecta as forks baixadas (DexNom, AvatarManz, Belobug, hyphennn e outras), escolhe o modo de preparação que cada uma traz (instalador, `scripts/play.ps1`, build Cargo ou executável pronto) e inicia o GTA VI com a sua cópia local do jogo, com botão **Jogar/Parar**, atalho **Executar** na tela inicial, ray tracing opcional e log por fork.
 - **Saves do jogo:** aba **Saves** ao lado de **Ajustes** para instalar um save em ZIP ou pasta, abrir a pasta do runtime, deletar com backup automático e restaurar qualquer um dos últimos 8 backups.
 - **Hardware:** detecta CPU, GPU, VRAM, RAM e armazenamento, permite simular outras peças e compara o PC com alvos de 1080p a 4K. Repertório com cerca de 75 GPUs e 60 CPUs em escala relativa.
@@ -155,9 +167,10 @@ A pontuação é recalculada no launcher com as mesmas regras do site: a escada 
 
 ### Downloads
 
-A aba **Downloads** reúne duas fontes:
+A aba **Downloads** reúne três fontes:
 
 - **Projetos da corrida:** todos os esforços com repositório público no tracker.
+- **Forks de runtime:** runtimes públicos curados pelo hub, começando pela `Ancient-Souzou/Whiplash-Contribution` — um snapshot de código do VIctory focado em AMD, não um release oficial do Whiplash.
 - **Forks do PortWatch:** todos os forks de `4lwayz/portwatch-vi`, ordenados pelo push mais recente.
 
 O ZIP é baixado do GitHub (codeload ou API) e extraído com `Expand-Archive` na pasta escolhida. Se o arquivo tiver uma única pasta raiz, o conteúdo é achatado para ficar direto na pasta do projeto.
