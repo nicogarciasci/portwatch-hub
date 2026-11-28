@@ -93,6 +93,7 @@ const DEFAULTS = {
   launchResolution: '',
   launchVram: 'auto',
   launchSafe: false,
+  forkBuildProfile: 'release',
   autoUpdateCheck: true,
   autoUpdateDownload: false,
 };
@@ -213,6 +214,9 @@ function sanitizeConfig(patch) {
   const launchVram = String(next.launchVram == null ? '' : next.launchVram);
   next.launchVram = LAUNCH_VRAM.includes(launchVram) ? launchVram : DEFAULTS.launchVram;
   if (next.launchSafe != null) next.launchSafe = Boolean(next.launchSafe);
+  if (next.forkBuildProfile !== 'diag' && next.forkBuildProfile !== 'release') {
+    next.forkBuildProfile = DEFAULTS.forkBuildProfile;
+  }
   if (next.autoUpdateCheck != null) next.autoUpdateCheck = Boolean(next.autoUpdateCheck);
   if (next.autoUpdateDownload != null) next.autoUpdateDownload = Boolean(next.autoUpdateDownload);
   if (next.githubToken != null) next.githubToken = String(next.githubToken).slice(0, 300);
@@ -1224,9 +1228,18 @@ function playScriptIn(dir) {
   return isFile(script) ? script : '';
 }
 
+// Release é o build normal; diag só entra quando o usuário pede logs extras.
+function preferredForkBuild() {
+  return cfg && cfg.forkBuildProfile === 'diag' ? 'diag' : 'release';
+}
+
 function builtVictoryExe(dir, consoleOnly = false) {
   const names = consoleOnly ? ['victory.exe'] : ['victory-play.exe', 'victory.exe'];
-  const folders = ['target\\diag', 'target\\release', ''];
+  const preferred = preferredForkBuild();
+  const folders =
+    preferred === 'diag'
+      ? ['target\\diag', 'target\\release', '']
+      : ['target\\release', 'target\\diag', ''];
   for (const folder of folders) {
     for (const name of names) {
       const exe = path.join(dir, folder, name);
@@ -1317,10 +1330,12 @@ function buildForkProfile(source) {
   const installDir = strategy === 'setup' ? setupInstallTarget(id, source, setupScript) : '';
   const dataDir = strategy === 'setup' ? path.join(installDir, 'state') : victoryDataDir();
   const cacheDir = strategy === 'setup' ? path.join(installDir, 'cache') : victoryCacheDir();
-  const scriptBuild = isFile(path.join(source, 'target', 'diag', 'victory.exe'))
-    ? 'diag'
-    : isFile(path.join(source, 'target', 'release', 'victory.exe'))
-      ? 'release'
+  const preferred = preferredForkBuild();
+  const fallback = preferred === 'release' ? 'diag' : 'release';
+  const scriptBuild = isFile(path.join(source, 'target', preferred, 'victory.exe'))
+    ? preferred
+    : isFile(path.join(source, 'target', fallback, 'victory.exe'))
+      ? fallback
       : '';
 
   return {
@@ -1375,7 +1390,12 @@ function profileRuntime(profile) {
     exe,
     kind: profile.strategy === 'script' ? 'script' : 'exe',
     playScript: profile.playScript || '',
-    buildProfile: profile.scriptBuild || '',
+    buildProfile:
+      /[\\/]target[\\/]release[\\/]/i.test(exe)
+        ? 'release'
+        : /[\\/]target[\\/]diag[\\/]/i.test(exe)
+          ? 'diag'
+          : profile.scriptBuild || '',
     dataDir: profile.dataDir,
     cacheDir: profile.cacheDir,
   };
@@ -1753,7 +1773,9 @@ async function runtimeStatus() {
         cacheDir: profile.cacheDir,
         logPath: profile.logPath,
         ready: Boolean(ready),
-        runtime: ready ? { dir: ready.dir, exe: ready.exe, kind: ready.kind } : null,
+        runtime: ready
+          ? { dir: ready.dir, exe: ready.exe, kind: ready.kind, buildProfile: ready.buildProfile || '' }
+          : null,
       };
     }),
     selectedId: selected ? selected.id : '',
@@ -1772,6 +1794,7 @@ async function runtimeStatus() {
           exe: runtime.exe,
           kind: runtime.kind,
           playScript: runtime.playScript || '',
+          buildProfile: runtime.buildProfile || '',
           dataDir: runtime.dataDir || '',
           cacheDir: runtime.cacheDir || '',
         }
@@ -2205,14 +2228,23 @@ async function startSetupRuntime(profile, gameExe, msvc) {
   });
 }
 
-async function startBuildRuntime(profile, msvc) {
+function cargoBuildArgs(buildProfile) {
+  if (buildProfile === 'diag') {
+    return ['build', '--locked', '--profile', 'diag', '-p', 'victory', '--features', 'diagnostics'];
+  }
+  return ['build', '--locked', '--release', '-p', 'victory'];
+}
+
+async function startBuildRuntime(profile, msvc, buildProfile) {
+  const selected = buildProfile === 'diag' ? 'diag' : 'release';
   writeRuntimeLog(profile.logPath, `compilacao de ${profile.name}`, [
     `fonte: ${profile.sourceDir}`,
     `estrategia: ${profile.strategy}`,
+    `build: ${selected}`,
     `script: ${profile.playScript || '(executavel direto)'}`,
   ]);
   const env = await runtimeBuildEnv(msvc, profile.logPath);
-  const args = ['build', '--locked', '--profile', 'diag', '-p', 'victory', '--features', 'diagnostics'];
+  const args = cargoBuildArgs(selected);
   startRuntimeProcess(profile, 'cargo', args, {
     cwd: profile.sourceDir,
     env,
@@ -2220,10 +2252,12 @@ async function startBuildRuntime(profile, msvc) {
   });
 }
 
-async function startRuntimeSetup(profile, gameExe, msvc) {
+async function startRuntimeSetup(profile, gameExe, msvc, buildProfile) {
   if (!profile) throw new Error('fork ausente');
   if (profile.strategy === 'setup') return startSetupRuntime(profile, gameExe, msvc);
-  if (profile.strategy === 'script' || profile.strategy === 'build') return startBuildRuntime(profile, msvc);
+  if (profile.strategy === 'script' || profile.strategy === 'build') {
+    return startBuildRuntime(profile, msvc, buildProfile);
+  }
   saveConfig({ runtimeFork: profile.id });
   sendSetup({ type: 'start', at: Date.now(), fork: profile.id, phase: 'exe' });
   sendSetup({ type: 'done', ok: true, code: 0, runtime: profileRuntime(profile), fork: profile.id });
@@ -2472,8 +2506,10 @@ ipcMain.handle('dexnom:install-msvc', () => {
   }
 });
 
-ipcMain.handle('dexnom:prepare', async () => {
+ipcMain.handle('dexnom:prepare', async (_event, options) => {
   if (dexnomSetup) return { ok: false, error: 'busy' };
+  const requested = options && options.buildProfile;
+  const buildProfile = requested === 'diag' ? 'diag' : requested === 'release' ? 'release' : preferredForkBuild();
   const status = await dexnomStatus();
   const profile = selectedRuntimeProfile();
   if (!profile || !status.source) return { ok: false, error: 'source' };
@@ -2493,7 +2529,10 @@ ipcMain.handle('dexnom:prepare', async () => {
     return { ok: false, error: 'disk', freeGB: free };
   }
   try {
-    const started = await startRuntimeSetup(profile, status.gameExe, status.msvc);
+    if (profile.strategy === 'script' || profile.strategy === 'build') {
+      saveConfig({ forkBuildProfile: buildProfile });
+    }
+    const started = await startRuntimeSetup(profile, status.gameExe, status.msvc, buildProfile);
     return { ok: true, started: Boolean(started) };
   } catch (err) {
     return { ok: false, error: 'spawn', detail: String(err.message || err) };

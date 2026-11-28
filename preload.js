@@ -27,7 +27,7 @@ contextBridge.exposeInMainWorld('portwatch', {
   dexnomChooseInstall: () => ipcRenderer.invoke('dexnom:choose-install'),
   dexnomChooseMsvc: () => ipcRenderer.invoke('dexnom:choose-msvc'),
   dexnomInstallMsvc: () => ipcRenderer.invoke('dexnom:install-msvc'),
-  dexnomPrepare: () => ipcRenderer.invoke('dexnom:prepare'),
+  dexnomPrepare: (options) => ipcRenderer.invoke('dexnom:prepare', options),
   dexnomCancel: () => ipcRenderer.invoke('dexnom:cancel'),
   dexnomLaunch: () => ipcRenderer.invoke('dexnom:launch'),
   dexnomStop: () => ipcRenderer.invoke('dexnom:stop'),

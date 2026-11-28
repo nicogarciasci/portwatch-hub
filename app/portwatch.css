@@ -1917,6 +1917,20 @@ body[data-view='downloads'] .sheet {
   font-size: 10px;
 }
 
+.play-build-field {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.play-build-field[hidden] {
+  display: none;
+}
+
+.play-build-field .play-option-note {
+  margin: 0;
+}
+
 .play-toggles {
   display: flex;
   grid-column: 1 / -1;

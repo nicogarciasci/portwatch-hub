@@ -42,7 +42,7 @@ The **Play** tab integrates any **VIctory** fork downloaded in the **Downloads**
 | The fork provides | Strategy | What the launcher does |
 | --- | --- | --- |
 | `Setup-*.ps1` | Installer | Runs the setup in the chosen folder and opens the installed runtime |
-| `scripts/play.ps1` | Script | Builds with Cargo (`--profile diag`) and starts through the fork's script |
+| `scripts/play.ps1` | Script | Builds with Cargo (Release by default; Diag optional) and starts through the fork's script |
 | Only `Cargo.toml` | Build | Builds with Cargo and starts `victory.exe` directly |
 | Ready `victory.exe` or `victory-play.exe` | Executable | Starts the binary directly, no build |
 
@@ -54,13 +54,15 @@ The **Play** tab integrates any **VIctory** fork downloaded in the **Downloads**
 - **Experimental ray tracing:** `--rt` for installers/executables or `-RayTracing` for script forks.
 - **Safe mode:** disables the newer paths (`VICTORY_THIN`, `VICTORY_JOIN_PARTS`, `VICTORY_UPLOAD_AHEAD`, `VICTORY_UNDER_WIDE`, `VICTORY_LAND_ECHO`) and uses `-Safe`/`--no-upload-ahead`. Use it if the game crashes or shows artifacts.
 
+**Build type:** in the preparation card, `Release` is the default and the normal, faster build. `Diag` adds diagnostics and is slower; use it only when you need extra logs. Changing the option only selects the build; click **Build / update** to compile it.
+
 **Requirements:** Windows 10/11 64-bit with an up-to-date Direct3D 12 driver; Rust (rustup + Cargo); Visual Studio Build Tools with the **Desktop development with C++** workload and the **Windows SDK**; at least 5 GB free on the fork's drive; a GPU with mesh shader and Shader Model 6.6 support. The app can install Build Tools for you (about 6 GB free on C:).
 
 **Using it:**
 
 1. Download a fork in **Downloads** (the launcher selects the latest one) or choose an already extracted folder in **Play → Choose folder**. The folder must contain `.victory-root`.
 2. Open **Play**, pick the fork in the **Fork / runtime** selector and confirm the game executable. Use **Choose .exe** if needed.
-3. Click **Prepare / update** (or **Build / update**). The launcher runs the fork's `Setup-*.ps1` or `cargo build --locked --profile diag -p victory --features diagnostics`, shows the live log and unlocks the button when the runtime is ready.
+3. Click **Prepare / update** (or **Build / update**). The launcher runs the fork's `Setup-*.ps1` or `cargo build --locked --release -p victory` (the diag build when selected), shows the live log and unlocks the button when the runtime is ready.
 4. Adjust the **Launch options** and click **Play**. The button turns into **Stop** while the game is open.
 
 Logs: `data\logs\<fork>-setup.log`; DexNom diagnostics are in `%LOCALAPPDATA%\DexNom Runtime\logs`. The fork is third-party code: building and running it executes code on your PC. Use it only with a legal copy of the game.
@@ -74,7 +76,7 @@ The launcher checks GitHub releases on startup and every 6 hours. When a newer v
 - **Black screen with audio on DexNom:** first check the profile. A Series X game build (`game_scarlett_*`) must use the Series X profile; Series S is for the Series S build and can black-screen with a Series X build. Then, in **Play → Resolution**, pick your monitor's resolution. The launcher sends `VICTORY_DISPLAY_MODE`; if the game's `settings.xml` is already at 4K, set `<resolutionFullscreen>` to the same resolution.
 - **"No connection" in the tracker:** check your internet and try **Refresh**; if GitHub is down, the hub uses the last local cache.
 - **Empty fork list:** the GitHub API may be rate-limited. Add a token in **Settings → Tracker** and refresh.
-- **Build fails:** check `data\logs\<fork>-setup.log`, confirm Rust and Build Tools are installed, at least 5 GB free, and that the fork has `Cargo.toml` with the `diag` profile and the `diagnostics` feature.
+- **Build fails:** check `data\logs\<fork>-setup.log`, confirm Rust and Build Tools are installed, at least 5 GB free, and that the fork has a `Cargo.toml`. The diag option also needs the `diag` profile and the `diagnostics` feature.
 - **Launcher does not open:** run `INICIAR.cmd`; it reports what is missing (Node.js, npm or dependencies) and tries to install. If a shortcut points to an old folder, run `CRIAR-ATALHO.cmd` again.
 
 ### Legal
@@ -173,7 +175,7 @@ A aba **Jogar** integra qualquer fork do **VIctory** baixada na aba **Downloads*
 | A fork traz | Estratégia | O que o launcher faz |
 | --- | --- | --- |
 | `Setup-*.ps1` | Instalador | Roda o setup com a pasta escolhida e abre o runtime instalado |
-| `scripts/play.ps1` | Script | Compila com Cargo (`--profile diag`) e inicia pelo script, com os ajustes da própria fork |
+| `scripts/play.ps1` | Script | Compila com Cargo (Release por padrão; Diag opcional) e inicia pelo script, com os ajustes da própria fork |
 | Só `Cargo.toml` | Compilação | Compila com Cargo e inicia `victory.exe` diretamente |
 | `victory.exe` ou `victory-play.exe` pronto | Executável | Inicia o binário direto, sem compilar |
 
@@ -189,6 +191,8 @@ O card **Opções de execução**, acima da preparação, define o que será apl
 - **Ray tracing experimental:** `--rt` em instalador/executável ou `-RayTracing` em forks de script.
 - **Modo seguro:** desliga os caminhos mais novos (`VICTORY_THIN`, `VICTORY_JOIN_PARTS`, `VICTORY_UPLOAD_AHEAD`, `VICTORY_UNDER_WIDE`, `VICTORY_LAND_ECHO`) e usa `-Safe`/`--no-upload-ahead`. Use se o jogo travar ou mostrar artefatos.
 
+**Tipo de build:** no card de preparação, `Release` é o padrão e o build normal, mais rápido. `Diag` adiciona diagnósticos e é mais lento; use só quando precisar de logs extras. Trocar a opção só seleciona o build; clique em **Compilar / atualizar** para compilá-lo.
+
 **Pré-requisitos para preparar o runtime**
 
 - Windows 10/11 64-bit com driver Direct3D 12 atualizado.
@@ -201,7 +205,7 @@ O card **Opções de execução**, acima da preparação, define o que será apl
 
 1. Baixe a fork na aba **Downloads** (o launcher seleciona a última baixada) ou escolha a pasta de uma cópia já extraída em **Jogar → Escolher pasta**. A pasta precisa conter `.victory-root`.
 2. Abra **Jogar**, escolha a fork no seletor **Fork / runtime** e confira o executável do jogo; use **Escolher .exe** se precisar. Em forks com instalador, a pasta padrão é `%LOCALAPPDATA%\<nome da fork> Runtime` e pode ser trocada em **Pasta de instalação**. Em forks de script ou compilação, a linha vira **Dados e saves** e mostra `%LOCALAPPDATA%\victory\data`.
-3. Clique em **Preparar / atualizar** (ou **Compilar / atualizar**). O launcher roda o `Setup-*.ps1` da fork ou `cargo build --locked --profile diag -p victory --features diagnostics`, mostra o log ao vivo e libera o botão quando o runtime fica pronto. Se o Build Tools não for detectado, use **Localizar Build Tools** ou **Instalar Build Tools**; o andamento aparece na própria aba e o log fica em `data\logs\msvc-install.log`.
+3. Clique em **Preparar / atualizar** (ou **Compilar / atualizar**). O launcher roda o `Setup-*.ps1` da fork ou `cargo build --locked --release -p victory` (o build diag quando selecionado), mostra o log ao vivo e libera o botão quando o runtime fica pronto. Se o Build Tools não for detectado, use **Localizar Build Tools** ou **Instalar Build Tools**; o andamento aparece na própria aba e o log fica em `data\logs\msvc-install.log`.
 4. Ajuste as **Opções de execução** (perfil, resolução, VRAM, ray tracing e modo seguro) e clique em **Jogar**. O botão vira **Parar** enquanto o jogo estiver aberto. Na tela inicial, **EXECUTAR** fica ao lado de **VER CORRIDA** e abre o jogo com a fork selecionada; se ainda faltar configuração, ele leva para esta aba.
 
 O log da preparação fica em `data\logs\<fork>-setup.log` (o DexNom mantém `data\logs\dexnom-setup.log`). A fork é código de terceiros: compilar e executar roda código no seu PC. Use apenas com uma cópia legal do jogo.
@@ -346,7 +350,7 @@ O ícone da janela e do atalho é `app\assets\icon.ico`. Para trocar, substitua 
 - **O ZIP do save foi recusado:** o launcher bloqueia ZIPs com caminhos `..`, caminhos absolutos, mais de 256 MB ou mais de 20.000 arquivos. Recompacte o save a partir da pasta de configuração (`default`) ou da pasta do usuário (16 dígitos).
 - **Deletei o save por engano:** abra a aba **Saves**, localize o backup na lista (por exemplo, “Antes de deletar”) e clique em **Restaurar**. O launcher guarda os últimos 8 backups.
 - **A fork não aparece no seletor:** a pasta precisa conter `.victory-root` (ou uma subpasta direta com ele). Use **Escolher pasta** em **Jogar** e clique em **Verificar**. Forks baixadas em `Downloads` são detectadas automaticamente.
-- **A compilação da fork falhou:** abra o log em `data\logs\<fork>-setup.log`. Confira se o Rust e o Build Tools estão instalados, se há pelo menos 5 GB livres e se a fork tem `Cargo.toml` com o perfil `diag` e a feature `diagnostics`.
+- **A compilação da fork falhou:** abra o log em `data\logs\<fork>-setup.log`. Confira se o Rust e o Build Tools estão instalados, se há pelo menos 5 GB livres e se a fork tem um `Cargo.toml`. A opção diag também precisa do perfil `diag` e da feature `diagnostics`.
 - **O botão Jogar está desabilitado:** selecione a fork, confirme o executável do jogo e clique em **Preparar / atualizar** (ou **Compilar / atualizar**). O botão libera quando o runtime fica pronto.
 - **O runtime não inicia o jogo:** confirme que a fork foi preparada, que o `.exe` apontado é o da instalação correta e que a GPU suporta mesh shaders/Shader Model 6.6. Veja o log em `data\logs\<fork>-setup.log`; no DexNom, os diagnósticos ficam em `%LOCALAPPDATA%\DexNom Runtime\logs`.
 - **Tela preta na DexNom com áudio:** confira primeiro o perfil. O build Series X do jogo (`game_scarlett_*`) precisa usar o perfil Series X; o Series S é para o build Series S e pode ficar em tela preta com o build Series X. Depois, em **Jogar → Resolução**, escolha a resolução do seu monitor. O launcher passa `VICTORY_DISPLAY_MODE`; se o `settings.xml` do jogo já estiver em 4K, ajuste `<resolutionFullscreen>` para a mesma resolução.

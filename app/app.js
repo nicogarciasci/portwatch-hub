@@ -34,6 +34,7 @@ const DEFAULTS = {
   launchResolution: '',
   launchVram: 'auto',
   launchSafe: false,
+  forkBuildProfile: 'release',
   autoUpdateCheck: true,
   autoUpdateDownload: false,
 };
@@ -51,7 +52,7 @@ const VIEW_META = {
 const state = {
   config: { ...DEFAULTS },
   defaults: { ...DEFAULTS },
-  appVersion: '2.7.2',
+  appVersion: '2.7.3',
   site: SITE_URL,
   trackerRepo: TRACKER_GITHUB,
   tracker: null,
@@ -81,7 +82,7 @@ const state = {
     busy: false,
   },
   update: {
-    current: '2.7.2',
+    current: '2.7.3',
     latest: '',
     available: false,
     checkedAt: null,
@@ -1381,6 +1382,7 @@ function renderPlay() {
   const source = status && status.source;
   const gameExe = status && status.gameExe;
   const gameIsSeriesX = /scarlett/i.test(gameExe || '');
+  const buildProfile = state.config.forkBuildProfile === 'diag' ? 'diag' : 'release';
   const rust = status && status.rust;
   const msvc = status && status.msvc;
   const runtime = status && status.runtime;
@@ -1452,11 +1454,26 @@ function renderPlay() {
       ? t('play.msvcNoSdk')
       : t('play.msvcMissing');
   dexnomCheck('playCheckMsvc', msvcOk ? 'ok' : needsBuild ? 'warn' : 'ok', msvcText);
+  const runtimeBuild =
+    runtime && runtime.buildProfile
+      ? t(runtime.buildProfile === 'diag' ? 'play.buildDiagShort' : 'play.buildReleaseShort')
+      : '';
   dexnomCheck(
     'playCheckRuntime',
     runtime ? 'ok' : 'warn',
-    runtime ? runtime.exe : t('play.runtimeMissing')
+    runtime
+      ? `${runtime.exe}${runtimeBuild ? ` · ${runtimeBuild}` : ''}`
+      : t('play.runtimeMissing')
   );
+
+  const buildField = $('#playBuildField');
+  const buildSelect = $('#playBuildType');
+  const showBuild = strategy === 'script' || strategy === 'build';
+  if (buildField) buildField.hidden = !showBuild;
+  if (buildSelect) {
+    buildSelect.value = buildProfile;
+    buildSelect.disabled = setupRunning;
+  }
 
   const prereq = $('#playPrereq');
   if (prereq) {
@@ -1532,7 +1549,12 @@ function renderPlay() {
     prepare.disabled = !canPrepare;
     const span = prepare.querySelector('span');
     if (span) {
-      span.textContent = strategy === 'script' || strategy === 'build' ? t('play.build') : t('play.prepare');
+      span.textContent =
+        strategy === 'script' || strategy === 'build'
+          ? buildProfile === 'diag'
+            ? t('play.buildDiagAction')
+            : t('play.buildReleaseAction')
+          : t('play.prepare');
     }
   }
   const cancel = $('#playCancelSetup');
@@ -1736,7 +1758,8 @@ async function startMsvcInstall() {
 
 async function prepareDexnom() {
   if (!IS_DESKTOP) return;
-  const result = await window.portwatch.dexnomPrepare();
+  const buildProfile = state.config.forkBuildProfile === 'diag' ? 'diag' : 'release';
+  const result = await window.portwatch.dexnomPrepare({ buildProfile });
   if (!result || !result.ok) {
     const code = result && result.error;
     if (code === 'msvc') {
@@ -1965,6 +1988,16 @@ function bindPlay() {
     await persist(patch);
     renderPlay();
   };
+
+  const buildType = $('#playBuildType');
+  if (buildType) {
+    buildType.addEventListener('change', async () => {
+      const buildProfile = buildType.value === 'diag' ? 'diag' : 'release';
+      await saveLaunchOption({ forkBuildProfile: buildProfile });
+      await loadDexnomStatus();
+      toast(t('play.buildChanged'), 'ok', 4600);
+    });
+  }
 
   const rt = $('#playRt');
   if (rt) {
